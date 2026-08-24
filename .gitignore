@@ -1,0 +1,23 @@
+# University Election Management Platform (.gitignore)
+
+# Temporary debug & log files
+debug_*.txt
+*.log
+scratch/
+.system_generated/
+
+# Database files
+database.sqlite-journal
+*.db-journal
+
+# Environment / Secret Overrides
+.env
+.env.local
+
+# OS / Editor generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.gemini/

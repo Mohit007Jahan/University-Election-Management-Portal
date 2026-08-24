@@ -1,0 +1,599 @@
+================================================================================
+UNIVERSITY ELECTION MANAGEMENT PLATFORM (UEMP) - SYSTEM ARCHITECTURE SPECIFICATION
+================================================================================
+File: pro arch.txt
+Version: 2.0.0
+Author: Senior Software Architect
+
+This document details the advanced, high-level system architecture designed to 
+support all 18 development phases of the University Election Management Platform 
+(UEMP) without requiring future core rewrites.
+
+--------------------------------------------------------------------------------
+1. PROJECT FOUNDATION & CORE TECHNOLOGIES
+--------------------------------------------------------------------------------
+Environment constraints:
+- Language: Native PHP (7.4+ or 8.x) - No Laravel, Symfony, or other frameworks.
+- Database: PostgreSQL (Supabase Cloud Hosted) - No ORM (use PDO with pgsql driver).
+- Frontend: HTML5, Vanilla CSS3, Vanilla JavaScript - No React, Vue, jQuery, etc.
+- Web Server: Apache (via XAMPP/Laragon) or PHP Built-in Server.
+
+--------------------------------------------------------------------------------
+2. SYSTEM HIERARCHY & MULTI-UNIVERSITY DESIGN (MULTI-TENANCY)
+--------------------------------------------------------------------------------
+The database and application architecture use a single-database multi-tenant design:
+   University (Tenant)
+   └── Faculty
+       └── Department
+           └── Batch
+               └── Student (User)
+
+Every student, administrator, election, announcement, and vote belongs directly or 
+indirectly to a specific University.
+- Path-based routing: http://localhost/uemp/{university_slug}/...
+- Custom Session: The university context is detected from the route or subdomain 
+  and saved in the active session configuration to enforce data isolation.
+
+--------------------------------------------------------------------------------
+3. SYSTEM ROLES & PERMISSIONS MATRIX
+--------------------------------------------------------------------------------
+1. SUPER ADMIN (Global)
+   - Manage Universities (Create, Suspend, Verify)
+   - Manage Election Commissioners
+   - System Configuration
+   - Global Analytics
+   - System Monitoring
+   - Manage Database Backup & Recovery
+
+2. ELECTION COMMISSIONER (University-wide, Independent)
+   - Oversee Elections
+   - Approve Results
+   - Review Audits
+   - Monitor Security Events
+   - Approve Result Publication
+
+3. UNIVERSITY ADMIN (University-wide, Staff)
+   - Manage Students (Verify, Suspend, Reject, Delete)
+   - Manage Elections (Create, Edit, Delete, Archive, Clone)
+   - Manage Candidates (Approve/Reject Candidate Applications)
+   - Publish Announcements
+   - View Analytics
+
+4. STUDENT (University-wide, Voter/Candidate)
+   - Register Account
+   - Login
+   - Apply as Candidate (Manifesto, biography, and photos upload)
+   - Vote (Cast anonymous votes in active elections)
+   - View Elections & View Results (When published)
+   - Receive Notifications
+
+--------------------------------------------------------------------------------
+4. DATABASE ARCHITECTURE (POSTGRESQL / SUPABASE SCHEMATIC)
+--------------------------------------------------------------------------------
+Fully normalized database tables configured for PostgreSQL:
+
+* Custom ENUM Types
+  - CREATE TYPE user_status AS ENUM ('pending', 'verified', 'suspended', 'rejected');
+  - CREATE TYPE election_status AS ENUM ('draft', 'scheduled', 'active', 'closed', 'archived');
+  - CREATE TYPE application_status AS ENUM ('pending', 'approved', 'rejected');
+  - CREATE TYPE announcement_type AS ENUM ('general', 'election', 'reminder', 'result');
+  - CREATE TYPE backup_status AS ENUM ('success', 'failed');
+
+* roles
+  - id SERIAL PRIMARY KEY
+  - name VARCHAR(50) UNIQUE NOT NULL -- 'super_admin', 'election_commissioner', 'university_admin', 'student'
+
+* universities
+  - id SERIAL PRIMARY KEY
+  - name VARCHAR(150) NOT NULL
+  - slug VARCHAR(100) UNIQUE NOT NULL -- For clean routing
+  - domain VARCHAR(150) UNIQUE
+  - logo VARCHAR(255)
+  - status VARCHAR(50) DEFAULT 'active' -- 'active', 'suspended'
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(slug), INDEX(status)
+
+* faculties
+  - id SERIAL PRIMARY KEY
+  - university_id INT NOT NULL REFERENCES universities(id) ON DELETE CASCADE
+  - name VARCHAR(150) NOT NULL
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(university_id)
+
+* departments
+  - id SERIAL PRIMARY KEY
+  - faculty_id INT NOT NULL REFERENCES faculties(id) ON DELETE CASCADE
+  - name VARCHAR(150) NOT NULL
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(faculty_id)
+
+* batches
+  - id SERIAL PRIMARY KEY
+  - department_id INT NOT NULL REFERENCES departments(id) ON DELETE CASCADE
+  - name VARCHAR(50) NOT NULL
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(department_id)
+
+* users
+  - id SERIAL PRIMARY KEY
+  - university_id INT NOT NULL REFERENCES universities(id) ON DELETE CASCADE
+  - student_id VARCHAR(50) NOT NULL -- Unique ID (e.g. CSE-220101)
+  - full_name VARCHAR(150) NOT NULL
+  - email VARCHAR(150) NOT NULL
+  - phone VARCHAR(20)
+  - department_id INT REFERENCES departments(id) ON DELETE SET NULL
+  - batch_id INT REFERENCES batches(id) ON DELETE SET NULL
+  - photo VARCHAR(255)
+  - password_hash VARCHAR(255) NOT NULL
+  - role_id INT NOT NULL REFERENCES roles(id)
+  - status user_status DEFAULT 'pending'
+  - email_verified BOOLEAN DEFAULT FALSE
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - UNIQUE(university_id, student_id)
+  - UNIQUE(university_id, email)
+  - INDEX(university_id), INDEX(role_id), INDEX(status), INDEX(email)
+
+* elections
+  - id SERIAL PRIMARY KEY
+  - university_id INT NOT NULL REFERENCES universities(id) ON DELETE CASCADE
+  - title VARCHAR(150) NOT NULL
+  - description TEXT
+  - start_time TIMESTAMPTZ NOT NULL
+  - end_time TIMESTAMPTZ NOT NULL
+  - status election_status DEFAULT 'draft'
+  - created_by INT NOT NULL REFERENCES users(id)
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(university_id), INDEX(status), INDEX(start_time), INDEX(end_time)
+
+* positions
+  - id SERIAL PRIMARY KEY
+  - election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE
+  - name VARCHAR(100) NOT NULL -- 'President', 'VP', 'General Secretary', 'Treasurer', 'Executive Member'
+  - minimum_vote_limit INT DEFAULT 1
+  - maximum_vote_limit INT DEFAULT 1
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(election_id)
+
+* candidate_applications
+  - id SERIAL PRIMARY KEY
+  - user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE
+  - election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE
+  - position_id INT NOT NULL REFERENCES positions(id) ON DELETE CASCADE
+  - manifesto TEXT NOT NULL
+  - photo VARCHAR(255)
+  - status application_status DEFAULT 'pending'
+  - rejected_reason TEXT
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(user_id), INDEX(election_id), INDEX(position_id), INDEX(status)
+
+* candidates
+  - id SERIAL PRIMARY KEY
+  - application_id INT UNIQUE NOT NULL REFERENCES candidate_applications(id) ON DELETE CASCADE
+  - user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE
+  - election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE
+  - position_id INT NOT NULL REFERENCES positions(id) ON DELETE CASCADE
+  - votes_count INT DEFAULT 0
+  - INDEX(user_id), INDEX(election_id), INDEX(position_id)
+
+* campaign_pages (Support for Phase 7: Campaign Pages)
+  - id SERIAL PRIMARY KEY
+  - candidate_id INT UNIQUE NOT NULL REFERENCES candidates(id) ON DELETE CASCADE
+  - banner VARCHAR(255)
+  - biography TEXT
+  - experience TEXT
+  - manifesto TEXT
+  - achievements TEXT
+  - vision TEXT
+  - mission TEXT
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(candidate_id)
+
+* vote_logs (Voter registry - tracks who voted, but NOT for whom)
+  - id SERIAL PRIMARY KEY
+  - user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE
+  - election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE
+  - position_id INT NOT NULL REFERENCES positions(id) ON DELETE CASCADE
+  - voted_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - UNIQUE(user_id, election_id, position_id)
+  - INDEX(user_id), INDEX(election_id), INDEX(position_id)
+
+* vote_receipts (Enables verification that a vote was logged anonymously)
+  - id SERIAL PRIMARY KEY
+  - election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE
+  - receipt_token VARCHAR(64) UNIQUE NOT NULL
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(election_id), INDEX(receipt_token)
+
+* votes (Decoupled anonymous storage - contains choice and receipt but NO user_id)
+  - id SERIAL PRIMARY KEY
+  - election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE
+  - position_id INT NOT NULL REFERENCES positions(id) ON DELETE CASCADE
+  - candidate_id INT NOT NULL REFERENCES candidates(id) ON DELETE CASCADE
+  - receipt_token VARCHAR(64) NOT NULL
+  - created_date DATE NOT NULL -- Only date (no time) to block correlation attacks
+  - INDEX(election_id), INDEX(position_id), INDEX(candidate_id), INDEX(receipt_token)
+
+* audit_logs
+  - id SERIAL PRIMARY KEY
+  - university_id INT REFERENCES universities(id) ON DELETE SET NULL
+  - user_id INT REFERENCES users(id) ON DELETE SET NULL
+  - action VARCHAR(100) NOT NULL
+  - details TEXT
+  - ip_address VARCHAR(45) NOT NULL
+  - user_agent VARCHAR(255)
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(university_id), INDEX(user_id), INDEX(action)
+
+* announcements
+  - id SERIAL PRIMARY KEY
+  - university_id INT NOT NULL REFERENCES universities(id) ON DELETE CASCADE
+  - title VARCHAR(200) NOT NULL
+  - content TEXT NOT NULL
+  - type announcement_type DEFAULT 'general'
+  - created_by INT NOT NULL REFERENCES users(id)
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(university_id)
+
+* notifications
+  - id SERIAL PRIMARY KEY
+  - user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE
+  - title VARCHAR(200) NOT NULL
+  - message TEXT NOT NULL
+  - is_read BOOLEAN DEFAULT FALSE
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(user_id), INDEX(is_read)
+
+* messages (Support for Core Feature: Internal Messaging)
+  - id SERIAL PRIMARY KEY
+  - university_id INT NOT NULL REFERENCES universities(id) ON DELETE CASCADE
+  - sender_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE
+  - receiver_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE
+  - message_text TEXT NOT NULL
+  - is_read BOOLEAN DEFAULT FALSE
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(university_id), INDEX(sender_id), INDEX(receiver_id)
+
+* debate_events (Support for Core Feature: Debate & Event Management)
+  - id SERIAL PRIMARY KEY
+  - election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE
+  - title VARCHAR(150) NOT NULL
+  - description TEXT
+  - event_date TIMESTAMPTZ NOT NULL
+  - location VARCHAR(255) NOT NULL
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(election_id)
+
+* password_resets
+  - id SERIAL PRIMARY KEY
+  - email VARCHAR(150) NOT NULL
+  - token VARCHAR(64) UNIQUE NOT NULL
+  - expires_at TIMESTAMPTZ NOT NULL
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(email), INDEX(token)
+
+* sessions (Database-backed session driver for security auditing)
+  - id VARCHAR(128) PRIMARY KEY
+  - user_id INT REFERENCES users(id) ON DELETE CASCADE
+  - ip_address VARCHAR(45)
+  - user_agent VARCHAR(255)
+  - last_activity TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - session_data TEXT NOT NULL
+  - INDEX(user_id), INDEX(last_activity)
+
+* admin_activity_logs
+  - id SERIAL PRIMARY KEY
+  - user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE
+  - action VARCHAR(100) NOT NULL
+  - affected_table VARCHAR(50)
+  - record_id INT
+  - details TEXT
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(user_id)
+
+* backup_logs
+  - id SERIAL PRIMARY KEY
+  - file_name VARCHAR(255) NOT NULL
+  - file_size INT NOT NULL
+  - status backup_status NOT NULL
+  - created_by INT NOT NULL REFERENCES users(id)
+  - created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  - INDEX(created_at)
+
+* settings
+  - id SERIAL PRIMARY KEY
+  - university_id INT REFERENCES universities(id) ON DELETE CASCADE
+  - setting_key VARCHAR(100) NOT NULL
+  - setting_value TEXT
+  - UNIQUE(university_id, setting_key)
+  - INDEX(university_id), INDEX(setting_key)
+
+--------------------------------------------------------------------------------
+5. ANONYMOUS VOTING ENGINE WORKFLOW
+--------------------------------------------------------------------------------
+To completely decouple a student's identity from their cast ballot, voting 
+follows a strict two-step execution pattern inside a database transaction:
+
+                     [ Student Dashboard ]
+                               │
+               (Check Eligibility & Verification)
+                               ▼
+                   [ Start Voting Process ]
+                               │
+               (Select Candidates for Positions)
+                               ▼
+                   [ Confirm Voting Ballot ]
+                               │
+            ┌──────────────────┴──────────────────┐
+            ▼                                     ▼
+   (Update Voter Registry)              (Cast Ballot Anonymously)
+  [ Insert into vote_logs ]            [ Generate Cryptographic Token ]
+     Records: user_id,                 [ Insert into votes ]
+   election_id, position_id               Records: election_id, position_id,
+            │                             candidate_id, receipt_token
+            │                                     │
+            └──────────────────┬──────────────────┘
+                               ▼
+                    [ Insert vote_receipts ]
+                  Records: election_id, receipt_token
+                               │
+                               ▼
+                    [ Display Receipt Token ]
+                     (Student copies token)
+
+* Mitigating Timing & Correlation Attacks:
+  1. No Timestamp in `votes`: The `votes` table only logs `created_date` (YYYY-MM-DD).
+  2. Transaction Randomization: Write queries are executed in randomized order, or 
+     delayed by a randomized millisecond value in PHP to prevent correlation via binlogs.
+  3. No Session Tracking: The `receipt_token` is generated in memory, returned directly 
+     to the client UI, and immediately cleared from session state.
+
+--------------------------------------------------------------------------------
+6. ELECTION LIFECYCLE STATE MACHINE
+--------------------------------------------------------------------------------
+Elections progress through the following 8 states in chronological sequence:
+1. REGISTRATION_OPEN: Students can register accounts and verify identities.
+2. CANDIDATE_APPLICATION: Registered and verified students can submit candidacy requests.
+3. CANDIDATE_VERIFICATION: Administrators review academic standings and verify candidates.
+4. CAMPAIGN_PERIOD: Approved candidates launch campaign bios, vision statements, and debates.
+5. VOTING_PERIOD: Eligible students cast secure, anonymous ballots.
+6. RESULT_VERIFICATION: Election commissioners review logs, check audits, and verify tallies.
+7. RESULT_PUBLICATION: Verified results are published to students and public portals.
+8. ARCHIVE: Result datasets are locked, indexed, and stored in search archives.
+
+* Database State Mapping:
+  To satisfy the Phase 2 database layout where `elections.status` supports:
+  `Draft, Scheduled, Active, Closed, Archived`, the system maps the 8 lifecycle stages 
+  to the DB status field as follows:
+  - `Draft`       -> System configuration (Pre-registration)
+  - `Scheduled`   -> Covers Registration Open, Candidate Application, Candidate Verification, Campaign Period
+  - `Active`      -> Voting Period
+  - `Closed`      -> Result Verification
+  - `Archived`    -> Result Publication, Archive
+
+Transitions are triggered by:
+- Admin command.
+- Automatic Scheduler: Front controller evaluates dates on each page request and 
+  updates statuses automatically if current local time passes boundary thresholds.
+
+--------------------------------------------------------------------------------
+7. CANDIDATE APPLICATION & APPROVAL WORKFLOW
+--------------------------------------------------------------------------------
+1. STUDENT APPLIES: Uploads photo, enters biography, manifesto, and goals.
+2. STATUS = PENDING: Admin dashboard alerts university administrators of new application.
+3. ADMIN REVIEWS: Verifies academic standing and eligibility criteria.
+4. APPROVAL OR REJECTION:
+   - Approved: Added to `candidates` table and displayed on public profile comparison tool.
+   - Rejected: Logged with reason, student notified, can re-apply if configuration allows.
+
+--------------------------------------------------------------------------------
+8. ROUTING & MVC ARCHITECTURE (NO FRAMEWORK)
+--------------------------------------------------------------------------------
+Custom Front Controller Router model. Clean URL handling via Apache `.htaccess`:
+
+* Directory Structure:
+  uemp/
+  ├── .htaccess                  # URL Rewrites to /index.php
+  ├── index.php                  # Root entry point
+  ├── helpers.php                # Global helper functions
+  ├── config/
+  │   ├── database.php           # PDO connection instance
+  │   └── app_config.php         # Global constants, session setups, upload locations
+  ├── controllers/
+  │   ├── AuthController.php
+  │   ├── ElectionController.php
+  │   ├── CandidateController.php
+  │   └── VoteController.php
+  ├── middleware/
+  │   ├── AuthMiddleware.php
+  │   └── AdminMiddleware.php
+  ├── models/
+  │   ├── User.php
+  │   ├── Election.php
+  │   ├── Candidate.php
+  │   └── Vote.php
+  ├── views/
+  │   ├── index.php              # Main backend template router
+  │   ├── templates/
+  │   │   ├── header.php
+  │   │   └── footer.php
+  │   ├── auth/
+  │   │   ├── login.php
+  │   │   ├── register.php
+  │   │   └── forgot_password.php
+  │   ├── admin/
+  │   │   ├── dashboard.php
+  │   │   ├── user_management.php
+  │   │   └── election_management.php
+  │   └── user/
+  │       ├── voting_booth.php
+  │       └── profile.php
+  ├── components/                # Static HTML fragments for layout loading
+  │   ├── auth/
+  │   ├── elections/
+  │   ├── candidates/
+  │   ├── admin/
+  │   └── shared/
+  ├── assets/
+  │   ├── css/
+  │   │   ├── styles.css         # Core platform styles
+  │   │   ├── admin.css          # Admin portal specific overrides
+  │   │   └── auth.css           # Authenticaton and forms
+  │   ├── js/
+  │   │   ├── main.js            # Router helper & theme toggler
+  │   │   ├── auth.js
+  │   │   ├── election.js
+  │   │   └── vote.js
+  │   ├── images/
+  │   └── icons/
+  └── Public/
+      ├── css/                   # Assets minified/compiled files (optional)
+      ├── js/
+      └── uploads/               # Profile photo upload repository
+
+* URL Rewriting (.htaccess):
+  Rewrites all non-file/non-directory requests to `/index.php?url=$1`.
+  Example request: `/uemp/mit/elections/view/5`
+  Parsed by `index.php` as:
+  - University slug: `mit`
+  - Controller class: `ElectionController`
+  - Controller method: `view`
+  - Parameters: `[5]`
+
+--------------------------------------------------------------------------------
+9. SECURITY MODEL & CONTROLS
+--------------------------------------------------------------------------------
+- SQL Injection Protection: Mandatory use of PDO Prepared Statements with parameterized 
+  bindings for all queries. Direct string interpolation in queries is strictly banned.
+- XSS Protection: HTML Escaping of all output variables using a global `htmlspecialchars()` 
+  wrapper helper function (`esc()`). Implement strict Content Security Policy (CSP) headers.
+- CSRF Protection: Generate cryptographically secure CSRF tokens per user session. 
+  Verify tokens on all POST/PUT/DELETE forms.
+- Session Protection:
+  - Use `session_regenerate_id(true)` upon login.
+  - Implement session timeouts (default 15 minutes of inactivity).
+  - Store IP address and User-Agent signature in the session to detect and block 
+    hijacking attempts.
+  - Database-backed session driver to immediately terminate suspicious sessions.
+- Secure Hashing: Always use PHP's `password_hash()` with `PASSWORD_BCRYPT` and 
+  `password_verify()` for credential checking.
+- Upload Validation: Strictly validate uploaded image files by:
+  - Checking MIME type (allow only `image/jpeg`, `image/png`).
+  - Checking file extension.
+  - Re-generating file names using UUID/random hashes.
+  - Storing uploaded files outside the code root when possible, or in `Public/uploads/` 
+    with execution disabled via `.htaccess` (`RemoveHandler`, `Engine off`).
+- Fraud Detection Engine:
+  - Detects duplicate voting attempts.
+  - Checks for multiple concurrent active user sessions in the `sessions` table.
+  - Real-time logging of suspicious inputs/actions to `audit_logs` and blocks IP addresses 
+    exceeding threshold failed attempts.
+
+--------------------------------------------------------------------------------
+10. BACKEND RECOVERY AND SYSTEM BACKUPS
+--------------------------------------------------------------------------------
+- Built-in SQL Generator: System generates PostgreSQL-compatible DDL schemas and 
+  COPY/INSERT datasets for system recovery.
+- Cloud Backup Integration: Support for PostgreSQL `pg_dump` tools and Supabase Backup API log tracking.
+- Zip Archiver: Backs up user upload folders.
+
+--------------------------------------------------------------------------------
+11. 18-PHASE ARCHITECTURAL ROADMAP & INTEGRATION PLAN
+--------------------------------------------------------------------------------
+The architecture is designed to support the 18 phases of development seamlessly 
+without requiring schema alterations or code refactoring at each stage.
+
+* PHASE 1 — SYSTEM ARCHITECTURE & PROJECT FOUNDATION
+  - Goals: Design system architecture, configure file structures, build entry points.
+  - Architectural Support: Router (`index.php`), configs (`app_config.php`, `database.php`), 
+    middleware, CSS styles, and base controller layouts are initialized.
+
+* PHASE 2 — DATABASE DESIGN
+  - Goals: Initialize fully normalized PostgreSQL schemas with triggers/indexes on Supabase.
+  - Architectural Support: Schema fits the multi-tenant `universities` hierarchy 
+    and incorporates decoupled tables (`votes`, `vote_receipts`, `vote_logs`) 
+    for true cryptographic anonymous voting.
+
+* PHASE 3 — AUTHENTICATION & SECURITY
+  - Goals: Build the login, registration, and password recovery controllers/middleware.
+  - Architectural Support: Fully supported by `AuthController` and models checking 
+    unique constraint pairs (e.g. unique user per university context).
+
+* PHASE 4 — ELECTION MANAGEMENT
+  - Goals: Implement election config tools and time-based status triggers.
+  - Architectural Support: Automatic lifecycle state changes are evaluated at the front 
+    controller level, updating `elections.status` automatically as dates expire.
+
+* PHASE 5 — CANDIDATE MANAGEMENT
+  - Goals: Position administration, limit checking, and application review tools.
+  - Architectural Support: Handled via `Position` thresholds (`minimum_vote_limit` 
+    and `maximum_vote_limit`) in the positions database configuration.
+
+* PHASE 6 — CANDIDATE APPLICATION & APPROVAL SYSTEM
+  - Goals: Enable application uploads (biography/manifesto) and admin review steps.
+  - Architectural Support: Application tables map file uploads directly to the 
+    isolated uploads folders, managed via `Candidate` models.
+
+* PHASE 7 — ADVANCED CAMPAIGN SYSTEM
+  - Goals: Candidate comparison page dashboard, search, filters, pagination.
+  - Architectural Support: UI framework has responsive elements built in. Data models 
+    expose quick indexing for fast search queries.
+
+* PHASE 8 — SECURE ANONYMOUS VOTING ENGINE
+  - Goals: Decoupled voter registries, transaction executions, receipt generation.
+  - Architectural Support: Supported by the transactional isolation flow of the 
+    `Vote` model (no trace of user_id in the votes table).
+
+* PHASE 9 — ANTI-FRAUD & SECURITY SYSTEM
+  - Goals: Concurrency checking, rate limits, session monitoring dashboard.
+  - Architectural Support: Supported by standard audit tables (`audit_logs`) 
+    and the DB-backed session driver (`sessions`).
+
+* PHASE 10 — RESULTS MANAGEMENT
+  - Goals: Process results, compute percentages, hide calculations during active cycles.
+  - Architectural Support: Results query checks `status = 'closed'` before exposing data.
+
+* PHASE 11 — ANALYTICS & REPORTING
+  - Goals: Voter turnout summaries, department and batch participation metrics.
+  - Architectural Support: DB indexes are placed on grouping columns (e.g., `department_id`, 
+    `batch_id`) to optimize aggregate query performance.
+
+* PHASE 12 — ANNOUNCEMENT & NOTIFICATION SYSTEM
+  - Goals: News center, email notices, instant notification tray.
+  - Architectural Support: Exposes global and university-specific notification templates.
+
+* PHASE 13 — AUDIT TRAIL & ACTIVITY MONITORING
+  - Goals: Action logging engine, admin log viewer UI.
+  - Architectural Support: Integrated through global `log_audit()` wrapper helpers.
+
+* PHASE 14 — BACKUP & RECOVERY
+  - Goals: Raw database exports, imports, zip backups.
+  - Architectural Support: Handled via helper scripts communicating directly with PDO.
+
+* PHASE 15 — RESPONSIVE UI/UX & DARK MODE
+  - Goals: Styling overhauls, high contrast profiles, menu transitions.
+  - Architectural Support: Root theme class variables (`[data-theme="dark"]` / `[data-theme="light"]`) 
+    enable visual swaps without CSS duplicated files.
+
+* PHASE 16 — PWA SUPPORT
+  - Goals: Offline support caching, app manifest configurations.
+  - Architectural Support: Base files are separated into assets/Public directories, 
+    making caching rules via service workers clean and fast.
+
+* PHASE 17 — PRODUCTION HARDENING
+  - Goals: Security configurations, query optimizations, minifications.
+  - Architectural Support: Strict execution permissions on folder structures are 
+    governed by root and subdirectory `.htaccess` files.
+
+* PHASE 18 — FINAL INTEGRATION & DELIVERY
+  - Goals: Full testing checklist execution, platform delivery, installer script.
+  - Architectural Support: Integrated front controller wraps all modular codeblocks 
+    into one single unified app distribution.
+
+================================================================================
+================================================================================

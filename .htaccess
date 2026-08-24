@@ -1,0 +1,27 @@
+# ----------------------------------------------------------------------
+# University Election Management Platform (UEMP) Apache Configurations
+# ----------------------------------------------------------------------
+
+# Disable directory listing
+Options -Indexes
+
+# Prevent folder sniffing for scripts
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "no-referrer-when-downgrade"
+</IfModule>
+
+# URL Rewriting
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    
+    # Exclude directories that exist physically
+    RewriteCond %{REQUEST_FILENAME} !-d
+    # Exclude files that exist physically
+    RewriteCond %{REQUEST_FILENAME} !-f
+    
+    # Route all other requests to index.php
+    RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
+</IfModule>

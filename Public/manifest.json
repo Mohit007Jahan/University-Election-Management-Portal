@@ -1,0 +1,22 @@
+{
+  "short_name": "UEMP",
+  "name": "University Election Management Platform",
+  "description": "Secure, digital, and anonymous voting platform for university elections.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0F19",
+  "theme_color": "#1E3A8A",
+  "icons": [
+    {
+      "src": "/assets/images/logo_192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/assets/images/logo_512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

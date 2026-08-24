@@ -1,0 +1,2 @@
+uni_id=215
+uni_slug=test-e2e-univ

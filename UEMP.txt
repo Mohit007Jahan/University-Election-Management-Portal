@@ -1,0 +1,947 @@
+PROJECT NAME
+
+University Election Management Platform (UEMP)
+
+MISSION
+
+Build a complete production-ready University Election Management Platform that supports secure digital elections for multiple universities, faculties, departments, and batches.
+
+***The project must be developed in phases, but the advanced high architecture should be designed in a seperate file naming pro arch.txt from the beginning to support all future phases without major rewrites.
+
+TECHNOLOGY RESTRICTIONS
+
+Use ONLY:
+
+* PHP
+* SupaBase
+* HTML
+* CSS
+* JavaScript
+
+Do NOT use:
+
+* Laravel
+* React
+* Vue
+* Node.js
+* Bootstrap
+* jQuery
+* External frameworks
+* External UI libraries
+
+ENVIRONMENT
+
+* Apache/PHP local server
+* Supabase
+
+ARCHITECTURE
+
+* MVC Architecture
+* Modular Design
+* Scalable Structure
+* Maintainable Codebase
+
+MULTI-UNIVERSITY SUPPORT
+
+The system must support:
+
+University
+→ Faculty
+→ Department
+→ Batch
+→ Student
+
+A single installation must support multiple universities.
+
+ROLES
+
+1. Super Admin
+2. Election Commissioner
+3. University Admin
+4. Student
+
+SUPER ADMIN
+
+Can:
+
+* Manage Universities
+* Manage Election Commissioners
+* System Configuration
+* Global Analytics
+* System Monitoring
+
+ELECTION COMMISSIONER
+
+Can:
+
+* Oversee Elections
+* Approve Results
+* Review Audits
+* Monitor Security Events
+
+UNIVERSITY ADMIN
+
+Can:
+
+* Manage Students
+* Manage Elections
+* Manage Candidates
+* Publish Announcements
+* View Analytics
+
+STUDENT
+
+Can:
+
+* Register
+* Login
+* Apply as Candidate
+* Vote
+* View Elections
+* View Results
+* Receive Notifications
+
+ELECTION LIFECYCLE
+
+Registration Open
+→ Candidate Application
+→ Candidate Verification
+→ Campaign Period
+→ Voting Period
+→ Result Verification
+→ Result Publication
+→ Archive
+
+CORE FEATURES
+
+Authentication
+Authorization
+Student Verification
+Election Management
+Candidate Application Workflow
+Candidate Approval Workflow
+Anonymous Voting
+Election Analytics
+Department Analytics
+Faculty Analytics
+Batch Analytics
+Real-Time Monitoring
+Result Management
+Announcement Center
+Notification Center
+Internal Messaging
+Candidate Comparison Tool
+Campaign Pages
+Debate & Event Management
+Audit Logs
+Backup & Recovery
+Dark Mode
+PWA Support
+Accessibility Support
+Public Election Portal
+
+ANONYMOUS VOTING REQUIREMENTS
+
+Votes must be stored anonymously.
+
+Separate:
+
+* Voter Identity
+* Vote Records
+
+No administrator should be able to determine which candidate a specific student voted for.
+
+SECURITY REQUIREMENTS
+
+* CSRF Protection
+* XSS Protection
+* SQL Injection Protection
+* Session Protection
+* Secure Password Hashing
+* Upload Validation
+* Security Event Logging
+* Fraud Detection
+
+FRAUD DETECTION
+
+Detect:
+
+* Duplicate Voting Attempts
+* Session Abuse
+* Multiple Active Sessions
+* Suspicious Activity
+
+AUDIT SYSTEM
+
+Log:
+
+* Registration
+* Login
+* Logout
+* Candidate Applications
+* Candidate Approvals
+* Election Creation
+* Election Updates
+* Vote Submission
+* Result Publication
+
+STORE
+
+* User
+* Action
+* Timestamp
+* IP Address
+
+ANALYTICS
+
+Provide:
+
+* Voter Turnout
+* Faculty Participation
+* Department Participation
+* Batch Participation
+* Election Statistics
+
+UI REQUIREMENTS
+
+Modern University Portal Design
+
+Fluid Responsive For:
+
+* Desktop
+* Tablet
+* Mobile
+* All browsers
+
+Accessibility:
+
+* Keyboard Navigation
+* Screen Reader Support
+* High Contrast Mode
+
+THEMES
+
+* Light Mode
+* Dark Mode
+
+PERFORMANCE
+
+* Indexed Database
+* Pagination
+* Optimized Queries
+* Lazy Loading
+
+OUTPUT RULES
+
+For every future phase:
+
+1. Explain architecture decisions.
+2. Generate complete code.
+3. Generate all required files.
+4. Never skip files.
+5. Never use placeholders.
+6. Never use TODO comments.
+7. Ensure database integration works.
+8. Ensure compatibility with XAMPP.
+
+Development will proceed phase-by-phase.
+Do not implement future phases until explicitly requested.
+
+#PHASE 1 — SYSTEM ARCHITECTURE & PROJECT FOUNDATION
+
+You are a senior software architect and full-stack engineer.
+
+Build a complete production-ready University Election Management & Digital Voting Platform.
+
+TECHNOLOGY RESTRICTIONS
+
+Only use:
+
+- PHP
+- Supabase
+- HTML
+- CSS
+- JavaScript
+
+Do NOT use:
+
+- Laravel
+- React
+- Vue
+- Node.js
+- Bootstrap
+- jQuery
+- External libraries
+
+Environment:
+
+- Apache/PHP local server
+- Supabase
+
+Architecture:
+
+- MVC
+- Modular structure
+- Scalable design
+- Maintainable codebase
+
+SYSTEM OBJECTIVES
+
+The platform must support:
+
+1. Student Registration
+2. Student Verification
+3. Authentication
+4. Election Management
+5. Candidate Application
+6. Candidate Approval Workflow
+7. Secure Voting
+8. Anonymous Vote Storage
+9. Election Analytics
+10. Result Management
+11. Announcement System
+12. Audit Logging
+13. Backup & Recovery
+14. Dark Mode
+15. PWA Support
+16. Department Analytics
+17. Batch Analytics
+18. Activity Monitoring
+
+Before generating code:
+
+Create complete system architecture.
+
+Generate:
+
+- Entity Relationship Diagram design
+- Database architecture
+- Authentication flow
+- Election lifecycle flow
+- Candidate lifecycle flow
+- Voting workflow
+- Security model
+- Session architecture
+- Routing architecture
+
+
+PHASE 2 — DATABASE DESIGN
+
+Create database.sql.
+
+Design a fully normalized database.
+
+Required Tables:
+
+roles
+users
+departments
+batches
+elections
+positions
+candidate_applications
+candidates
+votes
+vote_receipts
+vote_logs
+audit_logs
+announcements
+notifications
+password_resets
+sessions
+admin_activity_logs
+backup_logs
+settings
+
+USERS
+
+Fields:
+
+id
+student_id
+full_name
+email
+phone
+department_id
+batch_id
+photo
+password_hash
+role_id
+status
+email_verified
+created_at
+updated_at
+
+User Status:
+
+- Pending
+- Verified
+- Suspended
+- Rejected
+
+ELECTIONS
+
+Fields:
+
+title
+description
+start_time
+end_time
+status
+
+Status:
+
+- Draft
+- Scheduled
+- Active
+- Closed
+- Archived
+
+POSITIONS
+
+Examples:
+
+President
+Vice President
+General Secretary
+Treasurer
+Executive Member
+
+Each position must support:
+
+- minimum_vote_limit
+- maximum_vote_limit
+
+Create all relationships.
+
+Use:
+
+- Foreign Keys
+- Indexes
+- Constraints
+- Audit triggers
+
+Generate complete SQL.
+
+
+PHASE 3 — AUTHENTICATION & USER MANAGEMENT
+
+Build complete authentication system.
+
+Registration Requirements:
+
+- Student ID unique
+- Email unique
+- Strong password validation
+- Profile photo upload
+
+Login Methods:
+
+- Student ID
+- Email
+
+Password Security:
+
+- password_hash()
+- password_verify()
+
+Session Security:
+
+- Session regeneration
+- Session timeout
+- CSRF protection
+
+Forgot Password:
+
+- Secure token
+- Expiration
+
+User Verification Workflow:
+
+Student Registers
+→ Pending Verification
+→ Admin Review
+→ Verified
+
+Admin can:
+
+- Verify students
+- Suspend users
+- Reject users
+- Delete users
+
+Create:
+
+AuthController
+UserController
+AuthMiddleware
+AdminMiddleware
+
+Generate all backend and frontend files.
+
+
+PHASE 4 — STUDENT PROFILE SYSTEM
+
+Build complete student profile management.
+
+Student Profile Includes:
+
+- Name
+- Student ID
+- Department
+- Batch
+- Email
+- Phone
+- Profile Photo
+
+Features:
+
+- Edit Profile
+- Change Password
+- Activity History
+- Voting History
+
+Dashboard Widgets:
+
+- Upcoming Elections
+- Active Elections
+- Recent Announcements
+- Profile Completion
+
+Generate all files.
+
+
+5. Use MVC architecture.
+
+Build complete election management module.
+
+Admin Features:
+
+- Create Election
+- Edit Election
+- Delete Election
+- Archive Election
+- Clone Election
+
+Election Lifecycle:
+
+Draft
+→ Scheduled
+→ Active
+→ Closed
+→ Archived
+
+Automatic Status Changes:
+
+System must automatically activate and close elections according to time.
+
+Dashboard Statistics:
+
+- Total Elections
+- Active Elections
+- Total Candidates
+- Total Votes
+
+***Super Admin can control evvery single thing of the system.
+
+Generate all files.
+
+PHASE 6 — CANDIDATE APPLICATION & APPROVAL SYSTEM
+
+Build candidate application system.
+
+Student Features:
+
+- Apply for Position
+- Upload Photo
+- Upload Manifesto
+- Submit Application
+
+Application Status:
+
+- Pending
+- Approved
+- Rejected
+
+Admin Features:
+
+- Review Applications
+- Approve Applications
+- Reject Applications
+
+Candidate Profile Page:
+
+- Photo
+- Department
+- Batch
+- Biography
+- Manifesto
+- Campaign Goals
+
+Generate all files.
+
+
+PHASE 7 — ADVANCED CAMPAIGN SYSTEM
+
+Build campaign management system.
+
+Candidate Pages Must Include:
+
+- Campaign Banner
+- Biography
+- Experience
+- Manifesto
+- Achievements
+- Vision
+- Mission
+
+Create Candidate Comparison Tool.
+
+Students can compare candidates side-by-side.
+
+Include:
+
+- Search
+- Filters
+- Pagination
+
+Generate all files.
+
+
+PHASE 8 — SECURE ANONYMOUS VOTING ENGINE
+
+Build enterprise-grade voting engine.
+
+IMPORTANT:
+
+Votes must be anonymous.
+
+Separate:
+
+1. Voter Identity
+2. Vote Data
+
+System must verify:
+
+- User eligibility
+- Election eligibility
+
+Then store vote anonymously.
+
+Voting Rules:
+
+- One vote per allowed position
+- No duplicate voting
+- No vote editing
+- No vote deletion
+
+Voting Flow:
+
+Election
+→ Candidate Selection
+→ Review
+→ Confirmation
+→ Vote Submission
+→ Receipt Generation
+
+Store:
+
+- Receipt ID
+- Timestamp
+- Election ID
+
+Do NOT store personally identifiable information with votes.
+
+Generate all backend and frontend files.
+
+
+PHASE 9 — ANTI-FRAUD & SECURITY SYSTEM
+
+Build anti-fraud protection.
+
+Implement:
+
+- CSRF Protection
+- XSS Protection
+- SQL Injection Protection
+- Session Hijacking Protection
+
+Fraud Detection:
+
+- Duplicate Vote Detection
+- Multiple Session Detection
+- Suspicious Activity Logging
+
+Log:
+
+- IP Address
+- Browser
+- Timestamp
+
+Create security dashboard for admins.
+
+
+PHASE 10 — RESULTS MANAGEMENT
+
+Build result management system.
+
+Result Visibility:
+
+Hidden During Voting
+
+Results can only appear:
+
+- After Election Closure
+OR
+- Admin Publication
+
+Display:
+
+- Candidate Name
+- Vote Count
+- Vote Percentage
+
+Generate:
+
+- Position Results
+- Overall Results
+- Election Winners
+
+Generate all files.
+
+
+PHASE 11 — ANALYTICS & REPORTING
+
+Build analytics dashboard.
+
+Admin Analytics:
+
+- Total Voters
+- Total Votes
+- Voter Turnout
+- Department Participation
+- Batch Participation
+
+University Analytics Example:
+
+All 174+ universities in BAngladesh
+
+Department Analytics Example:
+
+All Departments in universities in BAngladesh
+
+Batch Analytics Example:
+
+Automatic depending on unoversities from stary to present
+
+Generate:
+
+- Charts
+- Tables
+- Reports
+
+Use only CSS and JavaScript.
+
+
+PHASE 12 — ANNOUNCEMENT & NOTIFICATION SYSTEM
+
+Build announcement system.
+
+Admin Can:
+
+- Publish Announcement
+- Edit Announcement
+- Delete Announcement
+
+Announcement Types:
+
+- Election Notice
+- Candidate Notice
+- Voting Reminder
+- Result Publication
+
+Display:
+
+- Dashboard
+- Home Page
+
+Create notification center.
+
+
+PHASE 13 — AUDIT TRAIL & ACTIVITY MONITORING
+
+Build complete audit system.
+
+Log:
+
+- User Login
+- Logout
+- Registration
+- Verification
+- Election Creation
+- Candidate Approval
+- Vote Submission
+- Result Publication
+
+Store:
+
+- User
+- Action
+- Timestamp
+- IP Address
+
+Create audit viewer for admins.
+
+
+PHASE 14 — BACKUP & RECOVERY
+
+Build backup management system.
+
+Admin Can:
+
+- Generate SQL Backup
+- Download Backup
+- Restore Backup
+
+Create backup logs.
+
+Generate all files.
+
+
+PHASE 15 — RESPONSIVE UI/UX & DARK MODE
+
+Redesign entire platform.
+
+Requirements:
+
+Modern University Portal Design
+
+Color Palette:
+
+Primary:
+#1E3A8A
+
+Secondary:
+#2563EB
+
+Accent:
+#F59E0B
+
+Features:
+
+- Responsive Navbar
+- Mobile Menu
+- Dashboard Cards
+- Modals
+- Toasts
+- Animations
+
+Support:
+
+- Desktop
+- Tablet
+- Mobile
+
+Dark Mode:
+
+- Toggle
+- Persist Preference
+
+Generate:
+
+styles.css
+admin.css
+auth.css
+
+
+PHASE 16 — PWA SUPPORT
+
+Convert platform into Progressive Web App.
+
+Requirements:
+
+- Installable
+- Offline Asset Cache
+- App Manifest
+- Service Worker
+
+Generate all required files.
+
+Use only JavaScript.
+
+
+PHASE 17 — PRODUCTION HARDENING
+
+Perform full production audit.
+
+Create:
+
+.htaccess
+
+Requirements:
+
+- URL Rewriting
+- Secure Uploads
+- Block Directory Listing
+- Security Headers
+
+Optimize:
+
+- CSS
+- JavaScript
+- Images
+- SQL Queries
+
+Generate production-ready version.
+
+
+PHASE 18 — FINAL INTEGRATION & DELIVERY
+
+Integrate all modules.
+
+Verify:
+
+Authentication
+Student Verification
+Candidate Applications
+Election Management
+Anonymous Voting
+Analytics
+Results
+Audit Logs
+Announcements
+Backups
+Dark Mode
+PWA
+
+Generate:
+
+1. Complete File Tree
+2. Complete database.sql
+3. Installation Guide
+4. XAMPP Setup Guide
+5. Admin Credentials Setup
+6. Testing Checklist
+7. Security Checklist
+8. Deployment Checklist
+
+IMPORTANT:
+
+Output project phase-by-phase.
+
+Never skip files.
+
+Every file must contain working code.
+
+No placeholders.
+
+No TODO comments.
+
+Every feature must connect to database.
+
+System must run immediately after database import and XAMPP configuration.
+
+
+The generated code must compile successfully and be modular, scalable, maintainable, and ready for future feature expansion.
+
+---
