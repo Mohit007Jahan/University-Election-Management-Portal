@@ -3,7 +3,7 @@
 [![PHP Version](https://img.shields.io/badge/PHP-8.1%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
 [![Database](https://img.shields.io/badge/Database-PostgreSQL%20%7C%20SQLite-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://postgresql.org)
 [![Security](https://img.shields.io/badge/Security-Zero%20Knowledge%20%7C%20OTP-10B981?style=for-the-badge&logo=shield&logoColor=white)](#-security--cryptography-architecture)
-[![UI Design](https://img.shields.io/badge/UI-Glassmorphism%20%7C%20Neumorphism-8B5CF6?style=for-the-badge&logo=css3&logoColor=white)](#-ui--ux-design-system)
+[![License: Proprietary](https://img.shields.io/badge/License-Proprietary%20%7C%20All%20Rights%20Reserved-F43F5E?style=for-the-badge&logo=shield&logoColor=white)](LICENSE)
 
 > **Secure, Transparent, Multi-Tenant Digital Electoral Engine for Higher Education Institutions.**
 
@@ -173,6 +173,14 @@ http://127.0.0.1:8000
 
 ## 📜 License & Copyright
 
-Designed and built by **MD. MOHIT JAHAN SHUVO**.
+**STRICT PROPRIETARY & CLOSED-SOURCE LICENSE**
 
-`© 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.`
+Designed, engineered, and owned exclusively by **MD. MOHIT JAHAN SHUVO**.
+
+Copyright (c) 2026 MD. MOHIT JAHAN SHUVO. All Rights Reserved.
+
+> **NOTICE:** No person, organization, educational institution, or third party is granted permission to use, copy, modify, host, deploy, distribute, sublicense, or commercialize this software without prior explicit written permission directly from MD. MOHIT JAHAN SHUVO.
+
+For licensing permissions or official inquiries, contact:
+- **Author:** MD. MOHIT JAHAN SHUVO
+- **Email:** `mohitjahan000@gmail.com`
