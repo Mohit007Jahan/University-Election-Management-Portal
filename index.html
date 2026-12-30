@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Election Management Platform | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="./assets/images/logo.png">
+    <link rel="apple-touch-icon" href="./assets/images/logo_192.png">
+    <link rel="manifest" href="./Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="./assets/css/styles.css">
+    <link rel="stylesheet" href="./assets/css/ux-polish.css">
+    
+                        <link rel="stylesheet" href="./assets/css/home.css">
+                    
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="./demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="./index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="./assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                    <a href="./pages/auth-verify_receipt.html" class="nav-link">Verify Receipt</a>
+                    <a href="./pages/pages-audit_registry.html" class="nav-link">Audit Registry</a>
+                    <a href="./pages/pages-security.html" class="nav-link">Security</a>
+                    <a href="./pages/auth-login.html" class="nav-link">Sign In</a>
+                    <a href="./pages/auth-register.html" class="nav-link register-btn">Register</a>
+                            </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <a href="./pages/auth-login.html" class="mobile-drawer-item">Login</a>
+                    <a href="./pages/auth-register.html" class="mobile-drawer-item mobile-drawer-register-btn">Register</a>
+                            </nav>
+        </div>
+    </div>
+
+            <!-- Main Container -->
+        <main id="main-content" class="app-main container">
+    
+<div class="ed-page">
+
+    <!-- Masthead rule -->
+    <div class="ed-masthead-line">
+        <span>Electoral Registry &amp; Ballot Infrastructure</span>
+        <span>Multi-Tenant &middot; Asia/Dhaka (UTC+6)</span>
+    </div>
+
+    <!-- Asymmetric Editorial Hero -->
+    <section class="ed-hero">
+        <div class="ed-hero-copy">
+            <h1 class="ed-title">
+                Transparent campus elections, built on verifiable records.
+            </h1>
+            <p class="ed-lead">
+                An institutional voting platform for university student unions, faculties, and election commissioners. Voter identities are verified against academic rosters and separated from cast ballots before storage.
+            </p>
+            <div class="ed-actions">
+                <a href="./pages/auth-login.html" class="ed-btn ed-btn-solid">
+                    Enter Student Portal <svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>                </a>
+                <a href="./pages/auth-register.html" class="ed-btn ed-btn-outline">
+                    Register as Voter
+                </a>
+                <a href="./pages/auth-login.html" class="ed-text-link">
+                    Staff &amp; Commissioners &rarr;
+                </a>
+            </div>
+            <dl class="ed-assurances">
+                <div><dt>Anonymity</dt><dd>No voter ID stored on ballot rows</dd></div>
+                <div><dt>Proof</dt><dd>HMAC-SHA256 receipt tokens</dd></div>
+                <div><dt>Isolation</dt><dd>Scoped per university tenant</dd></div>
+            </dl>
+        </div>
+
+        <!-- Specimen Ballot Sheet (flat paper ledger, zero browser-chrome clichés) -->
+        <aside class="ed-specimen" aria-label="Interactive specimen ballot">
+            <div class="ed-specimen-head">
+                <div>
+                    <div class="ed-mono-label">Specimen Ballot &middot; Form A</div>
+                    <div class="ed-specimen-title">Student Union President</div>
+                </div>
+                <span class="ed-seal-stamp">Sample</span>
+            </div>
+
+            <div class="ed-ballot-rows" id="lp-demo-choices" role="radiogroup" aria-label="Sample ballot choices">
+                <button type="button" class="ed-ballot-row lp-choice is-selected" data-hash="a9f4c2e18b73d05941c2ef8a917d3b650c2e8a4f9b71d6e3a82f5c0d49b1e732" role="radio" aria-checked="true">
+                    <span class="ed-ballot-index">01</span>
+                    <span class="ed-ballot-info">
+                        <strong>Amina Rahman</strong>
+                        <span>Computer Science &amp; Engineering</span>
+                    </span>
+                    <span class="ed-ballot-mark lp-radio"><svg class="uemp-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
+                </button>
+                <button type="button" class="ed-ballot-row lp-choice" data-hash="3e7b90a14f6c2d857b3a91e4c60f2d8a5b1e7c934d0a6f2e8b5c1a4973d0e6f1" role="radio" aria-checked="false">
+                    <span class="ed-ballot-index">02</span>
+                    <span class="ed-ballot-info">
+                        <strong>MD. MOHIT JAHAN SHUVO</strong>
+                        <span>Electrical &amp; Electronic Engineering</span>
+                    </span>
+                    <span class="ed-ballot-mark lp-radio"></span>
+                </button>
+                <button type="button" class="ed-ballot-row lp-choice" data-hash="7c20d8f51a4e93b602f8c7d419a5e3b0f6c2d814a7e9b503c6f1d28a4e7b905c" role="radio" aria-checked="false">
+                    <span class="ed-ballot-index">03</span>
+                    <span class="ed-ballot-info">
+                        <strong>Nadia Sultana</strong>
+                        <span>School of Business Studies</span>
+                    </span>
+                    <span class="ed-ballot-mark lp-radio"></span>
+                </button>
+            </div>
+
+            <div class="ed-receipt-slip">
+                <div class="ed-receipt-slip-head">
+                    <span>Detached Receipt Digest</span>
+                    <span>SHA-256</span>
+                </div>
+                <code class="ed-receipt-digest" id="lp-demo-hash">a9f4c2e18b73d05941c2ef8a917d3b650c2e8a4f9b71d6e3a82f5c0d49b1e732</code>
+                <div class="ed-receipt-slip-foot">
+                    Select any candidate above to inspect how a detached receipt token verifies inclusion without exposing ballot choice.
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    <!-- Ruled Registry Totals -->
+    <section class="ed-ledger-strip" aria-label="Platform registry totals">
+                    <div class="ed-ledger-cell">
+                <span class="ed-ledger-code">01</span>
+                <div class="ed-ledger-val">184</div>
+                <div class="ed-ledger-lbl">Universities</div>
+            </div>
+                    <div class="ed-ledger-cell">
+                <span class="ed-ledger-code">02</span>
+                <div class="ed-ledger-val">807</div>
+                <div class="ed-ledger-lbl">Faculties</div>
+            </div>
+                    <div class="ed-ledger-cell">
+                <span class="ed-ledger-code">03</span>
+                <div class="ed-ledger-val">2,492</div>
+                <div class="ed-ledger-lbl">Departments</div>
+            </div>
+                    <div class="ed-ledger-cell">
+                <span class="ed-ledger-code">04</span>
+                <div class="ed-ledger-val">14,820</div>
+                <div class="ed-ledger-lbl">Verified Voters</div>
+            </div>
+                    <div class="ed-ledger-cell">
+                <span class="ed-ledger-code">05</span>
+                <div class="ed-ledger-val">49,210</div>
+                <div class="ed-ledger-lbl">Ballots Recorded</div>
+            </div>
+            </section>
+
+    <!-- Three-Stage Protocol -->
+    <section class="ed-section">
+        <div class="ed-section-lead">
+            <span class="ed-section-num">Section I</span>
+            <h2>From student roster to certified tally</h2>
+            <p>Each stage enforces separation of duties between identity verification, ballot recording, and final certification.</p>
+        </div>
+
+        <div class="ed-columns-3">
+            <article class="ed-col">
+                <div class="ed-col-num">01 / Eligibility</div>
+                <h3>Roster &amp; Identity Review</h3>
+                <p>Students register under their university, faculty, department, and academic batch or session. Administrators verify accounts before polling opens.</p>
+            </article>
+            <article class="ed-col">
+                <div class="ed-col-num">02 / Recording</div>
+                <h3>Atomic Anonymous Ballot</h3>
+                <p>Casting a vote writes participation to the voter ledger and stores selections inside a UUIDv4 table with no foreign key linking back to the voter.</p>
+            </article>
+            <article class="ed-col">
+                <div class="ed-col-num">03 / Oversight</div>
+                <h3>Commissioner Certification</h3>
+                <p>Independent election commissioners inspect SQL integrity checks, publish canonical Merkle roots, and export SHA-256 verified result sheets.</p>
+            </article>
+        </div>
+    </section>
+
+    <!-- Two Portals Ledger -->
+    <section class="ed-section">
+        <div class="ed-section-lead">
+            <span class="ed-section-num">Section II</span>
+            <h2>Dedicated workspaces by role</h2>
+        </div>
+
+        <div class="ed-columns-2">
+            <div class="ed-portal-sheet">
+                <div class="ed-portal-head">
+                    <span class="ed-col-num">Voter Access</span>
+                    <h3>Student Portal</h3>
+                </div>
+                <p>Scoped strictly to your enrolled university and eligible department or batch elections.</p>
+                <ul class="ed-ruled-list">
+                    <li>Browse candidates, manifestos, and side-by-side comparisons</li>
+                    <li>RSVP to scheduled debates and submit moderated questions</li>
+                    <li>Cast multi-seat or single-seat ballots with instant receipt token</li>
+                    <li>Download personal account records and manage 2FA security</li>
+                </ul>
+                <div class="ed-portal-foot">
+                    <a href="./pages/auth-login.html" class="ed-btn ed-btn-solid">Sign In</a>
+                    <a href="./pages/auth-register.html" class="ed-text-link">Create account &rarr;</a>
+                </div>
+            </div>
+
+            <div class="ed-portal-sheet">
+                <div class="ed-portal-head">
+                    <span class="ed-col-num">Governance</span>
+                    <h3>Administration &amp; Oversight</h3>
+                </div>
+                <p>Operational console for university admins, election commissioners, and platform stewards.</p>
+                <ul class="ed-ruled-list">
+                    <li>Manage faculties, departments, batches, and CSV student imports</li>
+                    <li>Run lifecycle transitions from draft through certified archive</li>
+                    <li>Inspect 24-hour anomaly logs, active sessions, and audit trails</li>
+                    <li>Query the read-only Public REST API and election bulletin board</li>
+                </ul>
+                <div class="ed-portal-foot">
+                    <a href="./pages/auth-login.html" class="ed-btn ed-btn-outline">Staff Sign In</a>
+                    <a href="./pages/api-v1.html" class="ed-text-link">Public API v1 &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Integrated Receipt Verifier Band -->
+    <section class="ed-verifier">
+        <div class="ed-verifier-grid">
+            <div>
+                <span class="ed-section-num">Public Audit</span>
+                <h2>Verify a ballot receipt</h2>
+                <p>Paste the 64-character hexadecimal token issued when you cast your ballot to confirm inclusion without revealing your selections.</p>
+                <div class="ed-verifier-links">
+                    <a href="./pages/auth-verify_receipt.html">Open full verifier &rarr;</a>
+                    <a href="./pages/pages-audit_registry.html">View audit registry &rarr;</a>
+                </div>
+            </div>
+            <div>
+                <form id="verifier-form" class="ed-verifier-form">
+                    <label for="receipt_token" class="ed-sr-only">Ballot receipt token</label>
+                    <input type="text" id="receipt_token" class="ed-verifier-input" placeholder="64-character hex receipt token..." required>
+                    <button type="submit" class="ed-verifier-btn">Verify Token</button>
+                </form>
+                <div id="verifier-result" style="display: none; margin-top: 12px;"></div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<script>
+window.runWhenReady(() => {
+    const choices = document.querySelectorAll('#lp-demo-choices .lp-choice');
+    const demoHash = document.getElementById('lp-demo-hash');
+    const checkSvg = '<svg class="uemp-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+    choices.forEach(btn => {
+        btn.addEventListener('click', () => {
+            choices.forEach(c => {
+                c.classList.remove('is-selected');
+                c.setAttribute('aria-checked', 'false');
+                const r = c.querySelector('.lp-radio');
+                if (r) r.innerHTML = '';
+            });
+            btn.classList.add('is-selected');
+            btn.setAttribute('aria-checked', 'true');
+            const radio = btn.querySelector('.lp-radio');
+            if (radio) radio.innerHTML = checkSvg;
+            if (demoHash) demoHash.textContent = btn.getAttribute('data-hash') || '';
+        });
+    });
+
+    const verifierForm = document.getElementById('verifier-form');
+    const verifierResult = document.getElementById('verifier-result');
+    if (!verifierForm || !verifierResult) return;
+
+    verifierForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const token = document.getElementById('receipt_token').value.trim();
+        if (!token) return;
+        verifierResult.style.display = 'block';
+        verifierResult.style.color = 'var(--text-primary)';
+        verifierResult.style.fontSize = '13px';
+        verifierResult.textContent = 'Checking receipt token...';
+
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+        fetch("/auth/verify_receipt", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'token=' + encodeURIComponent(token) + '&csrf_token=' + encodeURIComponent(csrfToken)
+        })
+        .then(r => r.json())
+        .then(data => {
+            verifierResult.replaceChildren();
+            const box = document.createElement('div');
+            box.style.padding = '12px 14px';
+            box.style.borderRadius = '12px';
+            box.style.fontSize = '13px';
+            box.style.boxShadow = 'var(--neo-inset-sm)';
+            box.style.background = 'var(--neo-bg)';
+            box.style.color = data.success ? 'rgb(var(--color-success-rgb))' : 'rgb(var(--color-danger-rgb))';
+            const title = document.createElement('strong');
+            title.style.display = 'block';
+            title.textContent = data.success ? 'Receipt Verified' : 'Verification Failed';
+            const detail = document.createElement('span');
+            detail.textContent = data.success
+                ? `${data.data.election_title} — Recorded: ${data.data.created_date || 'N/A'}`
+                : (data.message || 'Receipt not found.');
+            box.appendChild(title);
+            box.appendChild(detail);
+            verifierResult.appendChild(box);
+        })
+        .catch(() => {
+            verifierResult.textContent = 'Unable to reach verification server.';
+        });
+    });
+});
+</script>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="./assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="./pages/auth-login.html">Student Portal</a>
+                        <a href="./pages/auth-register.html">Student Registration</a>
+                        <a href="./pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="./pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="./pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="./pages/pages-security.html">Security Architecture</a>
+                        <a href="./pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="./pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="./pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="./assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = ".\/";</script><script src="./demo/prototype-bridge.js"></script>
+</body>
+</html>

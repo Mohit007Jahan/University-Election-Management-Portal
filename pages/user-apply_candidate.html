@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apply as Candidate | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="apple-touch-icon" href="../assets/images/logo_192.png">
+    <link rel="manifest" href="../Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/ux-polish.css">
+    
+            
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="../demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="../index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="../assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                                        <a href="../pages/user-profile.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Profile 
+                                                    <span style="background: rgb(var(--color-secondary-rgb)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;">2</span>
+                                            </a>
+                    <a href="../pages/user-candidates.html" class="nav-link">Candidates</a>
+                    <a href="../pages/user-messages.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Messages
+                                                    <span style="background: rgb(var(--color-primary-rgb, 59, 130, 246)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;" aria-label="1 unread messages">1</span>
+                                            </a>
+                    <a href="../pages/user-debates.html" class="nav-link">Debates</a>
+                    
+                                            <a href="../pages/user-voting_booth.html" class="nav-link voting-booth-btn">Voting Booth</a>
+                                                </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                                    <!-- User Account Dropdown -->
+                    <div class="nav-dropdown-container user-menu">
+                        <button class="nav-dropdown-trigger user-menu-trigger">
+                                                            <div class="avatar-placeholder">M</div>
+                                                        <span class="user-name-label">MD.</span> <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>                        </button>
+                        <div class="nav-dropdown-menu user-dropdown">
+                            <div class="dropdown-header">
+                                <p class="dropdown-fullname">MD. MOHIT JAHAN SHUVO</p>
+                                <p class="dropdown-role">Student</p>
+                            </div>
+                            <hr class="dropdown-divider">
+                            <a href="../pages/user-profile.html" class="dropdown-item">My Profile</a>
+                            <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                <button type="submit" class="dropdown-item logout-link" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit;">Logout</button>
+                            </form>
+                        </div>
+                    </div>
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <div class="mobile-drawer-user-info">
+                                                    <div class="mobile-drawer-avatar-placeholder">M</div>
+                                                <div class="mobile-drawer-user-text">
+                            <p class="mobile-drawer-fullname">MD. MOHIT JAHAN SHUVO</p>
+                            <p class="mobile-drawer-role">Student</p>
+                        </div>
+                    </div>
+                    
+                    <a href="../pages/user-profile.html" class="mobile-drawer-item">My Profile</a>
+                    <a href="../pages/user-candidates.html" class="mobile-drawer-item">Candidates</a>
+                    <a href="../pages/user-messages.html" class="mobile-drawer-item">Messages</a>
+                    <a href="../pages/user-debates.html" class="mobile-drawer-item">Debates</a>
+                    
+                                            <a href="../pages/user-voting_booth.html" class="mobile-drawer-item mobile-drawer-voting-btn">Voting Booth</a>
+                                        
+                    <hr class="mobile-drawer-divider">
+                    <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                        <button type="submit" class="mobile-drawer-item mobile-drawer-logout" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit; text-align: left;">Logout</button>
+                    </form>
+                            </nav>
+        </div>
+    </div>
+
+            <!-- Main Container -->
+        <main id="main-content" class="app-main container">
+    
+<div class="auth-wrapper" style="max-width: 600px; margin: 0 auto; padding: 20px 0;">
+    <div class="auth-card" style="width: 100%;">
+        <div class="auth-header">
+            <h1 class="auth-title">Apply for Candidacy</h1>
+            <p class="auth-subtitle">Submit your nomination application for an upcoming university election</p>
+        </div>
+
+                    <form action="../index.html" method="POST" id="apply-candidate-form">
+                <!-- CSRF Token Input -->
+                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+
+                <div class="form-group">
+                    <label for="election_id" class="form-label">Target Election</label>
+                    <select name="election_id" id="election_id" class="form-input" required style="background-color: var(--bg-surface-opaque);">
+                        <option value="">Select Election</option>
+                                                    <option value="3">CSE Department Seminar Representative</option>
+                                            </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="position_id" class="form-label">Position Nomination</label>
+                    <select name="position_id" id="position_id" class="form-input" required style="background-color: var(--bg-surface-opaque);" disabled>
+                        <option value="">Select Position (Select Election First)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <label for="manifesto" class="form-label" style="margin-bottom: 0;">Candidacy Manifesto</label>
+                        <span id="manifesto-counter" style="font-size: 11.5px; color: var(--text-muted);">0 / 5000 (min 20)</span>
+                    </div>
+                    <textarea name="manifesto" id="manifesto" class="form-input" rows="6" minlength="20" maxlength="5000" placeholder="Describe your experience, objectives, and goals for this position nomination..." required style="resize: vertical; font-family: var(--font-body); font-size: 14px; line-height: 1.5;"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 10px;">Submit Application</button>
+            </form>
+        
+        <div class="auth-footer-links" style="justify-content: center;">
+            <a href="../pages/user-profile.html" class="auth-link">Return to Profile</a>
+        </div>
+    </div>
+</div>
+
+<script>
+window.runWhenReady(() => {
+    const mf = document.getElementById('manifesto');
+    const ctr = document.getElementById('manifesto-counter');
+    if (mf && ctr) {
+        mf.addEventListener('input', () => {
+            const len = mf.value.length;
+            ctr.textContent = `${len} / 5000 (min 20)`;
+            ctr.style.color = len >= 20 ? '#10B981' : 'var(--text-muted)';
+        });
+    }
+    const electionSelect = document.getElementById('election_id');
+    const positionSelect = document.getElementById('position_id');
+
+    if (electionSelect && positionSelect) {
+        electionSelect.addEventListener('change', function() {
+            const elecId = this.value;
+            
+            // Reset position dropdown
+            positionSelect.innerHTML = '<option value="">Select Position</option>';
+            positionSelect.disabled = true;
+
+            if (!elecId) return;
+
+            positionSelect.innerHTML = '<option value="">Loading positions...</option>';
+
+            fetch("/gub/candidate/get_positions?election_id=" + elecId)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        positionSelect.innerHTML = '<option value="">Select Position</option>';
+                        if (data.data.length === 0) {
+                            positionSelect.innerHTML = '<option value="">No positions available for this election</option>';
+                        } else {
+                            data.data.forEach(pos => {
+                                const option = document.createElement('option');
+                                option.value = pos.id;
+                                option.textContent = pos.name;
+                                positionSelect.appendChild(option);
+                            });
+                            positionSelect.disabled = false;
+                        }
+                    } else {
+                        positionSelect.innerHTML = '<option value="">Failed to load positions</option>';
+                    }
+                })
+                .catch(err => {
+                    console.error('Error loading positions:', err);
+                    positionSelect.innerHTML = '<option value="">Error loading positions</option>';
+                });
+        });
+    }
+});
+</script>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="../assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/auth-login.html">Student Portal</a>
+                        <a href="../pages/auth-register.html">Student Registration</a>
+                        <a href="../pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="../pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="../pages/pages-security.html">Security Architecture</a>
+                        <a href="../pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="../pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="../assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = "..\/";</script><script src="../demo/prototype-bridge.js"></script>
+</body>
+</html>

@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="apple-touch-icon" href="../assets/images/logo_192.png">
+    <link rel="manifest" href="../Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/ux-polish.css">
+    
+                <link rel="stylesheet" href="../assets/css/sidebar.css">
+        
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="../demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="../index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="../assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                                        <a href="../pages/user-profile.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Profile 
+                                                    <span style="background: rgb(var(--color-secondary-rgb)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;">2</span>
+                                            </a>
+                    <a href="../pages/user-candidates.html" class="nav-link">Candidates</a>
+                    <a href="../pages/user-messages.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Messages
+                                                    <span style="background: rgb(var(--color-primary-rgb, 59, 130, 246)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;" aria-label="1 unread messages">1</span>
+                                            </a>
+                    <a href="../pages/user-debates.html" class="nav-link">Debates</a>
+                    
+                                            <a href="../pages/admin-dashboard.html" class="nav-link">Dashboard</a>
+                        <!-- University Admin Dropdown -->
+                        <div class="nav-dropdown-container">
+                            <button class="nav-dropdown-trigger" style="display:inline-flex;align-items:center;gap:4px;">Admin Panel <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+                            <div class="nav-dropdown-menu">
+                                <a href="../pages/admin-dashboard.html" style="font-weight: 600; color: #10b981;">Dashboard</a>
+                                <a href="../pages/admin-election_management.html">Elections</a>
+                                <a href="../pages/admin-user_management.html">Users</a>
+                                <a href="../pages/admin-academics.html">Academics</a>
+                                <a href="../pages/admin-sessions.html">Sessions</a>
+                                <a href="../pages/admin-analytics.html">Analytics</a>
+                                <a href="../pages/admin-announcements.html">Announcements</a>
+                                <a href="../pages/admin-audit_logs.html">Audits</a>
+                            </div>
+                        </div>
+
+                                                </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                                    <!-- User Account Dropdown -->
+                    <div class="nav-dropdown-container user-menu">
+                        <button class="nav-dropdown-trigger user-menu-trigger">
+                                                            <div class="avatar-placeholder">M</div>
+                                                        <span class="user-name-label">MD.</span> <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>                        </button>
+                        <div class="nav-dropdown-menu user-dropdown">
+                            <div class="dropdown-header">
+                                <p class="dropdown-fullname">MD. MOHIT JAHAN SHUVO</p>
+                                <p class="dropdown-role">University Admin</p>
+                            </div>
+                            <hr class="dropdown-divider">
+                            <a href="../pages/user-profile.html" class="dropdown-item">My Profile</a>
+                            <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                <button type="submit" class="dropdown-item logout-link" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit;">Logout</button>
+                            </form>
+                        </div>
+                    </div>
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <div class="mobile-drawer-user-info">
+                                                    <div class="mobile-drawer-avatar-placeholder">M</div>
+                                                <div class="mobile-drawer-user-text">
+                            <p class="mobile-drawer-fullname">MD. MOHIT JAHAN SHUVO</p>
+                            <p class="mobile-drawer-role">University Admin</p>
+                        </div>
+                    </div>
+                    
+                    <a href="../pages/user-profile.html" class="mobile-drawer-item">My Profile</a>
+                    <a href="../pages/user-candidates.html" class="mobile-drawer-item">Candidates</a>
+                    <a href="../pages/user-messages.html" class="mobile-drawer-item">Messages</a>
+                    <a href="../pages/user-debates.html" class="mobile-drawer-item">Debates</a>
+                    
+                                            <a href="../pages/admin-dashboard.html" class="mobile-drawer-item admin-link">Admin Dashboard</a>
+                        <a href="../pages/admin-election_management.html" class="mobile-drawer-item">Elections</a>
+                        <a href="../pages/admin-user_management.html" class="mobile-drawer-item">Users</a>
+                        <a href="../pages/admin-academics.html" class="mobile-drawer-item">Academics</a>
+                        <a href="../pages/admin-sessions.html" class="mobile-drawer-item">Sessions</a>
+                        <a href="../pages/admin-analytics.html" class="mobile-drawer-item">Analytics</a>
+                        <a href="../pages/admin-announcements.html" class="mobile-drawer-item">Announcements</a>
+                        <a href="../pages/admin-audit_logs.html" class="mobile-drawer-item">Audits</a>
+                                        
+                    <hr class="mobile-drawer-divider">
+                    <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                        <button type="submit" class="mobile-drawer-item mobile-drawer-logout" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit; text-align: left;">Logout</button>
+                    </form>
+                            </nav>
+        </div>
+    </div>
+
+            <div class="uemp-shell">
+            <aside class="uemp-sidebar" aria-label="Staff Navigation">
+                <div class="uemp-sidebar-brand">
+                    <div class="uemp-sidebar-kicker">
+                        University Admin                    </div>
+                    <div class="uemp-sidebar-tenant">
+                        Green University of Bangladesh                    </div>
+                </div>
+
+                
+                <div class="uemp-sidebar-group">
+                    <div class="uemp-sidebar-group-label">Operations</div>
+                                            <a href="../pages/admin-dashboard.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg> Dashboard</a>
+                                        <a href="../pages/admin-election_management.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m9 12 2 2 4-4"/></svg> Elections</a>
+                    <a href="../pages/admin-user_management.html" class="uemp-sidebar-link is-active"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg> Voters &amp; Users</a>
+                    <a href="../pages/admin-academics.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg> Academics</a>
+                    <a href="../pages/admin-announcements.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg> Announcements</a>
+                </div>
+
+                <div class="uemp-sidebar-group">
+                    <div class="uemp-sidebar-group-label">Security &amp; Data</div>
+                    <a href="../pages/admin-analytics.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg> Analytics</a>
+                    <a href="../pages/admin-sessions.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg> Sessions</a>
+                    <a href="../pages/admin-audit_logs.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Audit Logs</a>
+                                    </div>
+
+                <div class="uemp-sidebar-footer">
+                    <a href="../pages/user-profile.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> My Profile</a>
+                    <a href="../pages/auth-verify_receipt.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg> Verify Receipt</a>
+                </div>
+            </aside>
+            <main id="main-content" class="app-main">
+    
+<style>
+/* ── User Management page-specific styles ── */
+.um-heading { margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+.um-heading h1 { font-family: var(--font-heading); font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+.um-heading p  { color: var(--text-secondary); font-size: 14px; }
+
+/* Filter tabs */
+.filter-tabs {
+    display: flex; gap: 4px; flex-wrap: wrap;
+    background: var(--bg-surface); border: 1px solid var(--border-color);
+    border-radius: 10px; padding: 4px; margin-bottom: 24px;
+}
+.filter-tab {
+    padding: 8px 18px; border-radius: 8px; cursor: pointer;
+    font-size: 13px; font-weight: 600; border: none; background: none;
+    color: var(--text-muted); transition: all var(--transition-fast);
+    display: flex; align-items: center; gap: 6px;
+}
+.filter-tab:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+.filter-tab.active {
+    background: rgba(var(--color-secondary-rgb), 0.12);
+    color: rgb(var(--color-secondary-rgb));
+}
+.filter-tab .tab-count {
+    font-size: 11px; font-weight: 700; padding: 1px 7px;
+    border-radius: 12px; background: rgba(255,255,255,0.08);
+}
+.filter-tab.active .tab-count {
+    background: rgba(var(--color-secondary-rgb), 0.2);
+}
+
+/* Search bar */
+.um-search-bar {
+    background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--border-color); border-radius: 12px;
+    padding: 16px 20px; margin-bottom: 24px;
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+}
+.um-search-bar .search-input {
+    flex: 1; min-width: 240px;
+    padding: 10px 14px; background: var(--bg-input);
+    border: 1px solid var(--border-color); color: var(--text-primary);
+    border-radius: 9px; font-size: 13.5px; outline: none;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.um-search-bar .search-input:focus {
+    border-color: rgb(var(--color-secondary-rgb));
+    box-shadow: 0 0 0 3px var(--border-focus);
+}
+.um-search-bar .result-count {
+    font-size: 13px; color: var(--text-muted); font-weight: 500;
+}
+
+/* Table panel */
+.um-panel {
+    background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--border-color); border-radius: 14px;
+    overflow: hidden; box-shadow: var(--shadow-md);
+}
+.um-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.um-table thead tr {
+    background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border-color);
+}
+.um-table th {
+    padding: 14px 18px; font-weight: 600; text-align: left;
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--text-muted);
+}
+.um-table td { padding: 12px 18px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+.um-table tbody tr { transition: background var(--transition-fast); }
+.um-table tbody tr:hover { background: rgba(255,255,255,0.02); }
+.um-table tbody tr:last-child td { border-bottom: none; }
+
+/* User photo thumbnail */
+.user-thumb {
+    width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
+    border: 2px solid var(--border-color);
+}
+.user-thumb-placeholder {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgb(var(--color-secondary-rgb)); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px;
+}
+
+/* Badge */
+.badge {
+    display: inline-block; padding: 3px 10px; font-size: 11px;
+    font-weight: 700; border-radius: 20px; text-transform: uppercase;
+    letter-spacing: 0.3px; white-space: nowrap;
+}
+.badge-success  { background: rgba(16,185,129,0.15); color: rgb(16,185,129); }
+.badge-warning  { background: rgba(245,158,11,0.15); color: rgb(245,158,11); }
+.badge-danger   { background: rgba(239,68,68,0.15);  color: rgb(239,68,68); }
+.badge-info     { background: rgba(37,99,235,0.15);  color: rgb(37,99,235); }
+.badge-muted    { background: rgba(156,163,175,0.15); color: rgb(156,163,175); }
+
+/* Action buttons */
+.btn-xs {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 5px 10px; font-size: 11px; font-weight: 600;
+    border-radius: 6px; cursor: pointer; border: none;
+    transition: opacity var(--transition-fast);
+}
+.btn-xs:hover { opacity: 0.85; }
+.btn-verify  { background: rgba(16,185,129,0.12); color: rgb(16,185,129); }
+.btn-suspend { background: rgba(245,158,11,0.12); color: rgb(245,158,11); }
+.btn-reject  { background: rgba(239,68,68,0.12);  color: rgb(239,68,68); }
+.btn-delete  { background: rgba(239,68,68,0.08);  color: rgb(200,50,50); }
+.inline-form { display: inline; }
+
+/* Empty state */
+.empty-state {
+    text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .um-heading { flex-direction: column; align-items: flex-start; }
+}
+</style>
+
+<!-- Alerts -->
+
+<!-- ── Page Header ── -->
+<div class="um-heading">
+    <div>
+        <h1><svg class="uemp-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> User Management</h1>
+        <p>Review student registrations, verify accounts, and manage access across the platform.</p>
+    </div>
+    <div style="display: flex; gap: 12px; align-items: center;">
+        <button class="btn btn-secondary" onclick="openCreateModal()" style="height: fit-content; padding: 10px 16px; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid var(--border-color); background: rgba(255,255,255,0.05); color: var(--text-primary);">＋ Create User</button>
+        <a href="../pages/admin-user_management.html" class="btn btn-primary" style="text-decoration: none;">
+            ⏳ 2 Pending
+        </a>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SECTION 1: Status Filter Tabs
+     ═══════════════════════════════════════════ -->
+<div class="filter-tabs" id="filterTabs">
+    <button class="filter-tab active" data-filter="all" type="button">
+        All <span class="tab-count">5</span>
+    </button>
+    <button class="filter-tab" data-filter="pending" type="button">
+        Pending <span class="tab-count">2</span>
+    </button>
+    <button class="filter-tab" data-filter="verified" type="button">
+        Verified <span class="tab-count">3</span>
+    </button>
+    <button class="filter-tab" data-filter="suspended" type="button">
+        Suspended <span class="tab-count">0</span>
+    </button>
+    <button class="filter-tab" data-filter="rejected" type="button">
+        Rejected <span class="tab-count">0</span>
+    </button>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SECTION 2: Search Bar
+     ═══════════════════════════════════════════ -->
+<div class="um-search-bar">
+    <input type="text" id="userSearch" class="search-input"
+           placeholder="Search by name, student ID, or email...">
+    <span class="result-count tabular-nums" id="resultCount">5 users</span>
+    <a href="../index.html" class="btn btn-secondary" style="padding: 8px 14px; font-size: 13px; white-space: nowrap;">Export CSV</a>
+</div>
+
+
+<details class="surface-card" style="margin-bottom: 20px; padding: 14px 20px;">
+    <summary style="cursor:pointer; font-weight:600; font-size:13.5px; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
+        <svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Bulk Import Students (CSV)
+        <span style="font-weight:400; font-size:12px; color:var(--text-muted);">Max 2 MB &middot; up to 500 rows &middot; dry-run preview</span>
+    </summary>
+    <form action="../index.html" method="POST" enctype="multipart/form-data" style="margin-top:14px; display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; align-items:end;">
+        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="csv_file" class="form-label">CSV File</label>
+            <input type="file" name="csv_file" id="csv_file" class="form-input" accept=".csv,text/csv" required style="padding:7px 10px; font-size:13px;">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="initial_status" class="form-label">Initial Account Status</label>
+            <select name="initial_status" id="initial_status" class="form-input" style="font-size:13px;">
+                <option value="pending" selected>Pending Review (Recommended)</option>
+                <option value="verified">Verified Immediately</option>
+            </select>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:var(--text-secondary);">
+            <label style="display:flex; align-items:center; gap:7px; cursor:pointer;">
+                <input type="checkbox" name="dry_run" value="1" checked> Dry-run preview (no DB writes)
+            </label>
+            <label style="display:flex; align-items:center; gap:7px; cursor:pointer;">
+                <input type="checkbox" name="send_welcome" value="1" checked> Queue welcome emails (reset link)
+            </label>
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary" style="width:100%; font-size:13px; padding:9px 14px;">Run CSV Import</button>
+        </div>
+    </form>
+    <p style="margin:10px 0 0; font-size:12px; color:var(--text-muted); line-height:1.5;">
+        Required headers: <code>student_id, full_name, email</code>. Optional headers: <code>phone, department, batch</code> (matched to active departments &amp; batches in this university). Imported accounts receive a random strong password and set their own password via Forgot Password.
+    </p>
+</details>
+
+<!-- ═══════════════════════════════════════════
+     SECTION 3: Users Table
+     ═══════════════════════════════════════════ -->
+<div class="um-panel">
+            <div style="overflow-x: auto;">
+            <table class="um-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;"></th>
+                        <th>Student ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Department</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Registered</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                                                                    <tr class="user-row"
+                            data-status="verified"
+                            data-search="211002099 md. mohit jahan shuvo mohit.shuvo@demo.uemp.edu">
+
+                            <!-- Photo -->
+                            <td>
+                                                                    <div class="user-thumb-placeholder">
+                                        M                                    </div>
+                                                            </td>
+
+                            <!-- Student ID -->
+                            <td style="font-weight: 600; font-size: 13px;">
+                                211002099                            </td>
+
+                            <!-- Full Name -->
+                            <td style="font-weight: 600; color: var(--text-primary);">
+                                MD. MOHIT JAHAN SHUVO                            </td>
+
+                            <!-- Email -->
+                            <td style="color: var(--text-secondary); font-size: 13px;">
+                                <div>mohit.shuvo@demo.uemp.edu</div>
+                                                                    <span style="font-size: 10.5px; font-weight: 700; color: #10B981;">✓ Email Verified</span>
+                                                            </td>
+
+                            <!-- Department -->
+                            <td>—</td>
+
+                            <!-- Role -->
+                            <td>
+                                <span class="badge badge-info">Super Admin</span>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                <span class="badge badge-success">
+                                    Verified                                </span>
+                            </td>
+
+                            <!-- Registered Date -->
+                            <td style="color: var(--text-muted); font-size: 13px;">
+                                Aug 15, 2026                            </td>
+
+                            <!-- Actions -->
+                            <td style="text-align: right;">
+                                <div style="display: inline-flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;">
+                                    
+                                                                            <!-- Suspend -->
+                                        <form method="POST" action="../index.html" class="inline-form">
+                                            <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                            <input type="hidden" name="user_id" value="1">
+                                            <button type="submit" class="btn-xs btn-suspend" title="Suspend user"
+                                                    data-confirm="Suspend this user?" data-confirm-title="Suspend User" data-confirm-type="warning">⏸</button>
+                                        </form>
+                                    
+                                    <!-- Delete (always available) -->
+                                    <form method="POST" action="../index.html" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                        <input type="hidden" name="user_id" value="1">
+                                        <button type="submit" class="btn-xs btn-delete" title="Delete user"
+                                                data-confirm="Permanently delete this user? This cannot be undone." data-confirm-title="Delete User" data-confirm-type="danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                                                                    <tr class="user-row"
+                            data-status="verified"
+                            data-search="211002104 md. rakibul islam rakibul.demo@uemp.edu">
+
+                            <!-- Photo -->
+                            <td>
+                                                                    <div class="user-thumb-placeholder">
+                                        M                                    </div>
+                                                            </td>
+
+                            <!-- Student ID -->
+                            <td style="font-weight: 600; font-size: 13px;">
+                                211002104                            </td>
+
+                            <!-- Full Name -->
+                            <td style="font-weight: 600; color: var(--text-primary);">
+                                Md. Rakibul Islam                            </td>
+
+                            <!-- Email -->
+                            <td style="color: var(--text-secondary); font-size: 13px;">
+                                <div>rakibul.demo@uemp.edu</div>
+                                                                    <span style="font-size: 10.5px; font-weight: 700; color: #10B981;">✓ Email Verified</span>
+                                                            </td>
+
+                            <!-- Department -->
+                            <td>—</td>
+
+                            <!-- Role -->
+                            <td>
+                                <span class="badge badge-info">Student</span>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                <span class="badge badge-success">
+                                    Verified                                </span>
+                            </td>
+
+                            <!-- Registered Date -->
+                            <td style="color: var(--text-muted); font-size: 13px;">
+                                Sep 02, 2026                            </td>
+
+                            <!-- Actions -->
+                            <td style="text-align: right;">
+                                <div style="display: inline-flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;">
+                                    
+                                                                            <!-- Suspend -->
+                                        <form method="POST" action="../index.html" class="inline-form">
+                                            <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                            <input type="hidden" name="user_id" value="2">
+                                            <button type="submit" class="btn-xs btn-suspend" title="Suspend user"
+                                                    data-confirm="Suspend this user?" data-confirm-title="Suspend User" data-confirm-type="warning">⏸</button>
+                                        </form>
+                                    
+                                    <!-- Delete (always available) -->
+                                    <form method="POST" action="../index.html" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                        <input type="hidden" name="user_id" value="2">
+                                        <button type="submit" class="btn-xs btn-delete" title="Delete user"
+                                                data-confirm="Permanently delete this user? This cannot be undone." data-confirm-title="Delete User" data-confirm-type="danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                                                                    <tr class="user-row"
+                            data-status="pending"
+                            data-search="221002018 farhana akter farhana.demo@uemp.edu">
+
+                            <!-- Photo -->
+                            <td>
+                                                                    <div class="user-thumb-placeholder">
+                                        F                                    </div>
+                                                            </td>
+
+                            <!-- Student ID -->
+                            <td style="font-weight: 600; font-size: 13px;">
+                                221002018                            </td>
+
+                            <!-- Full Name -->
+                            <td style="font-weight: 600; color: var(--text-primary);">
+                                Farhana Akter                            </td>
+
+                            <!-- Email -->
+                            <td style="color: var(--text-secondary); font-size: 13px;">
+                                <div>farhana.demo@uemp.edu</div>
+                                                                    <span style="font-size: 10.5px; font-weight: 700; color: #10B981;">✓ Email Verified</span>
+                                                            </td>
+
+                            <!-- Department -->
+                            <td>—</td>
+
+                            <!-- Role -->
+                            <td>
+                                <span class="badge badge-info">Student</span>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                <span class="badge badge-warning">
+                                    Pending                                </span>
+                            </td>
+
+                            <!-- Registered Date -->
+                            <td style="color: var(--text-muted); font-size: 13px;">
+                                Dec 20, 2026                            </td>
+
+                            <!-- Actions -->
+                            <td style="text-align: right;">
+                                <div style="display: inline-flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;">
+                                                                            <!-- Verify -->
+                                        <form method="POST" action="../index.html" class="inline-form">
+                                            <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                            <input type="hidden" name="user_id" value="3">
+                                            <button type="submit" class="btn-xs btn-verify" title="Verify user">✓</button>
+                                        </form>
+                                        <!-- Reject -->
+                                        <form method="POST" action="../index.html" class="inline-form">
+                                            <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                            <input type="hidden" name="user_id" value="3">
+                                            <button type="submit" class="btn-xs btn-reject" title="Reject user"
+                                                    data-confirm="Reject this registration?" data-confirm-title="Reject User" data-confirm-type="danger">✗</button>
+                                        </form>
+                                    
+                                    
+                                    <!-- Delete (always available) -->
+                                    <form method="POST" action="../index.html" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                        <input type="hidden" name="user_id" value="3">
+                                        <button type="submit" class="btn-xs btn-delete" title="Delete user"
+                                                data-confirm="Permanently delete this user? This cannot be undone." data-confirm-title="Delete User" data-confirm-type="danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                                                                    <tr class="user-row"
+                            data-status="pending"
+                            data-search="221002042 tanvir ahmed tanvir.demo@uemp.edu">
+
+                            <!-- Photo -->
+                            <td>
+                                                                    <div class="user-thumb-placeholder">
+                                        T                                    </div>
+                                                            </td>
+
+                            <!-- Student ID -->
+                            <td style="font-weight: 600; font-size: 13px;">
+                                221002042                            </td>
+
+                            <!-- Full Name -->
+                            <td style="font-weight: 600; color: var(--text-primary);">
+                                Tanvir Ahmed                            </td>
+
+                            <!-- Email -->
+                            <td style="color: var(--text-secondary); font-size: 13px;">
+                                <div>tanvir.demo@uemp.edu</div>
+                                                                    <span style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);">Unverified</span>
+                                                            </td>
+
+                            <!-- Department -->
+                            <td>—</td>
+
+                            <!-- Role -->
+                            <td>
+                                <span class="badge badge-info">Student</span>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                <span class="badge badge-warning">
+                                    Pending                                </span>
+                            </td>
+
+                            <!-- Registered Date -->
+                            <td style="color: var(--text-muted); font-size: 13px;">
+                                Dec 22, 2026                            </td>
+
+                            <!-- Actions -->
+                            <td style="text-align: right;">
+                                <div style="display: inline-flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;">
+                                                                            <!-- Verify -->
+                                        <form method="POST" action="../index.html" class="inline-form">
+                                            <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                            <input type="hidden" name="user_id" value="4">
+                                            <button type="submit" class="btn-xs btn-verify" title="Verify user">✓</button>
+                                        </form>
+                                        <!-- Reject -->
+                                        <form method="POST" action="../index.html" class="inline-form">
+                                            <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                            <input type="hidden" name="user_id" value="4">
+                                            <button type="submit" class="btn-xs btn-reject" title="Reject user"
+                                                    data-confirm="Reject this registration?" data-confirm-title="Reject User" data-confirm-type="danger">✗</button>
+                                        </form>
+                                    
+                                    
+                                    <!-- Delete (always available) -->
+                                    <form method="POST" action="../index.html" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                        <input type="hidden" name="user_id" value="4">
+                                        <button type="submit" class="btn-xs btn-delete" title="Delete user"
+                                                data-confirm="Permanently delete this user? This cannot be undone." data-confirm-title="Delete User" data-confirm-type="danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                                                                    <tr class="user-row"
+                            data-status="verified"
+                            data-search="comm-gub-01 md. mohit jahan shuvo (commissioner) comm.mohit@demo.uemp.edu">
+
+                            <!-- Photo -->
+                            <td>
+                                                                    <div class="user-thumb-placeholder">
+                                        M                                    </div>
+                                                            </td>
+
+                            <!-- Student ID -->
+                            <td style="font-weight: 600; font-size: 13px;">
+                                COMM-GUB-01                            </td>
+
+                            <!-- Full Name -->
+                            <td style="font-weight: 600; color: var(--text-primary);">
+                                MD. MOHIT JAHAN SHUVO (Commissioner)                            </td>
+
+                            <!-- Email -->
+                            <td style="color: var(--text-secondary); font-size: 13px;">
+                                <div>comm.mohit@demo.uemp.edu</div>
+                                                                    <span style="font-size: 10.5px; font-weight: 700; color: #10B981;">✓ Email Verified</span>
+                                                            </td>
+
+                            <!-- Department -->
+                            <td>—</td>
+
+                            <!-- Role -->
+                            <td>
+                                <span class="badge badge-info">Election Commissioner</span>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                <span class="badge badge-success">
+                                    Verified                                </span>
+                            </td>
+
+                            <!-- Registered Date -->
+                            <td style="color: var(--text-muted); font-size: 13px;">
+                                Aug 20, 2026                            </td>
+
+                            <!-- Actions -->
+                            <td style="text-align: right;">
+                                <div style="display: inline-flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;">
+                                    
+                                                                            <!-- Suspend -->
+                                        <form method="POST" action="../index.html" class="inline-form">
+                                            <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                            <input type="hidden" name="user_id" value="5">
+                                            <button type="submit" class="btn-xs btn-suspend" title="Suspend user"
+                                                    data-confirm="Suspend this user?" data-confirm-title="Suspend User" data-confirm-type="warning">⏸</button>
+                                        </form>
+                                    
+                                    <!-- Delete (always available) -->
+                                    <form method="POST" action="../index.html" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                        <input type="hidden" name="user_id" value="5">
+                                        <button type="submit" class="btn-xs btn-delete" title="Delete user"
+                                                data-confirm="Permanently delete this user? This cannot be undone." data-confirm-title="Delete User" data-confirm-type="danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                                    </tbody>
+            </table>
+        </div>
+    </div>
+
+<!-- ═══════════════════════════════════════════
+     Client-Side JS: Filter & Search
+     ═══════════════════════════════════════════ -->
+<script>
+(function() {
+    'use strict';
+
+    const rows       = document.querySelectorAll('.user-row');
+    const tabs       = document.querySelectorAll('.filter-tab');
+    const searchBox  = document.getElementById('userSearch');
+    const countLabel = document.getElementById('resultCount');
+
+    const initParams = new URLSearchParams(window.location.search);
+    const initialFilter = initParams.get('filter');
+    let activeFilter = (initialFilter && ['all', 'pending', 'verified', 'suspended', 'rejected'].includes(initialFilter)) ? initialFilter : 'all';
+
+    function applyFilters() {
+        const query   = (searchBox.value || '').toLowerCase().trim();
+        let visible = 0;
+
+        rows.forEach(function(row) {
+            const status   = row.dataset.status;
+            const haystack = row.dataset.search;
+
+            const matchesTab    = (activeFilter === 'all' || status === activeFilter);
+            const matchesSearch = (!query || haystack.indexOf(query) !== -1);
+
+            if (matchesTab && matchesSearch) {
+                row.style.display = '';
+                visible++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        countLabel.textContent = visible + ' user' + (visible !== 1 ? 's' : '');
+    }
+
+    // Tab click handler
+    tabs.forEach(function(tab) {
+        tab.addEventListener('click', function() {
+            tabs.forEach(function(t) { t.classList.remove('active'); });
+            tab.classList.add('active');
+            activeFilter = tab.dataset.filter;
+            applyFilters();
+        });
+    });
+
+    // Search input handler (debounced)
+    let debounce;
+    searchBox.addEventListener('input', function() {
+        clearTimeout(debounce);
+        debounce = setTimeout(applyFilters, 150);
+    });
+})();
+</script>
+
+<!-- ═══════════════════════════════════════════
+     SECTION 4: Create User Modal
+     ═══════════════════════════════════════════ -->
+<div id="create_modal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 class="modal-title">＋ Create New User</h3>
+            <button class="modal-close" onclick="closeCreateModal()">&times;</button>
+        </div>
+        <form action="../index.html" method="POST" id="create_form">
+            <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="c_sid" class="form-label">Student ID / Staff ID</label>
+                    <input type="text" name="student_id" id="c_sid" class="form-input" placeholder="e.g. CSE-2201" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="c_name" class="form-label">Full Name</label>
+                    <input type="text" name="full_name" id="c_name" class="form-input" placeholder="e.g. Mohit Jahan" required>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="c_email" class="form-label">Email Address</label>
+                    <input type="email" name="email" id="c_email" class="form-input" placeholder="e.g. user@test.com" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="c_phone" class="form-label">Phone Number</label>
+                    <input type="text" name="phone" id="c_phone" class="form-input" placeholder="e.g. +88017...">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="c_role" class="form-label">System Role</label>
+                    <select name="role_id" id="c_role" class="form-input" onchange="onRoleChange(this.value)" required>
+                        <option value="">-- Choose Role --</option>
+                                                                                                                                                                    <option value="4" data-role-name="student">
+                                Student                            </option>
+                                            </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="c_status" class="form-label">Account Status</label>
+                    <select name="status" id="c_status" class="form-input" required>
+                        <option value="verified" selected>Verified (Active)</option>
+                        <option value="pending">Pending Review</option>
+                        <option value="suspended">Suspended</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="c_pass" class="form-label">Initial Password</label>
+                <div class="password-input-container">
+                    <input type="password" name="password" id="c_pass" class="form-input" placeholder="Min 8 chars, 1 uppercase, 1 symbol" required>
+                    <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">Show</button>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                <div class="form-group" id="c_dept_group" style="margin-bottom: 0;">
+                    <label for="c_dept" class="form-label">Academic Department</label>
+                    <select name="department_id" id="c_dept" class="form-input">
+                        <option value="">-- Choose Department --</option>
+                                                    <option value="1">Computer Science &amp; Engineering (CSE)</option>
+                                                    <option value="2">Electrical &amp; Electronic Engineering (EEE)</option>
+                                                    <option value="3">Business Administration (BBA)</option>
+                                                    <option value="4">Department of Law (LL.B.)</option>
+                                            </select>
+                </div>
+                <div class="form-group" id="c_batch_group" style="margin-bottom: 0;">
+                    <label for="c_batch" class="form-label">Student Batch</label>
+                    <select name="batch_id" id="c_batch" class="form-input">
+                        <option value="">-- Choose Batch --</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeCreateModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Account</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+/* Modal overlay styling */
+.modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+.modal-overlay.active { opacity: 1; pointer-events: auto; }
+.modal-card {
+    background: var(--bg-surface); border: 1px solid var(--border-color);
+    border-radius: 16px; width: 100%; max-width: 580px;
+    padding: 28px; box-shadow: var(--shadow-2xl);
+    transform: translateY(20px); transition: transform 0.25s ease;
+    text-align: left;
+}
+.modal-overlay.active .modal-card { transform: translateY(0); }
+.modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border-color); padding-bottom: 16px;
+    margin-bottom: 20px;
+}
+.modal-title { font-family: var(--font-heading); font-size: 20px; font-weight: 700; color: var(--text-primary); }
+.modal-close { background: none; border: none; font-size: 24px; color: var(--text-muted); cursor: pointer; }
+.modal-close:hover { color: var(--text-primary); }
+
+.modal-footer {
+    display: flex; justify-content: flex-end; gap: 12px;
+    border-top: 1px solid var(--border-color); padding-top: 16px;
+    margin-top: 24px;
+}
+.form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; text-align: left; }
+.form-input {
+    width: 100%; padding: 10px 14px; background: rgba(0,0,0,0.15);
+    border: 1px solid var(--border-color); color: var(--text-primary);
+    border-radius: 8px; font-size: 14px; outline: none;
+    transition: border-color var(--transition-fast);
+}
+.form-input:focus { border-color: rgb(var(--color-secondary-rgb)); }
+</style>
+
+<script>
+const batchesData = [{"id":1,"department_id":1,"department_name":"Computer Science & Engineering (CSE)","name":"211","is_archived":false},{"id":2,"department_id":1,"department_name":"Computer Science & Engineering (CSE)","name":"221","is_archived":false},{"id":3,"department_id":1,"department_name":"Computer Science & Engineering (CSE)","name":"231","is_archived":false},{"id":4,"department_id":2,"department_name":"Electrical & Electronic Engineering (EEE)","name":"241","is_archived":false}];
+
+function openCreateModal() {
+    document.getElementById('create_form').reset();
+    document.getElementById('c_dept_group').style.display = "block";
+    document.getElementById('c_batch_group').style.display = "block";
+    document.getElementById('create_modal').classList.add('active');
+}
+
+function closeCreateModal() {
+    document.getElementById('create_modal').classList.remove('active');
+}
+
+function onRoleChange(roleId) {
+    const deptGroup = document.getElementById('c_dept_group');
+    const batchGroup = document.getElementById('c_batch_group');
+    const deptSelect = document.getElementById('c_dept');
+    const batchSelect = document.getElementById('c_batch');
+    const roleSelect = document.getElementById('c_role');
+    const selectedOpt = roleSelect ? roleSelect.querySelector(`option[value="${roleId}"]`) : null;
+    const roleName = selectedOpt ? (selectedOpt.dataset.roleName || '') : '';
+
+    // If role is Student, display and require Department & Batch selection
+    if (roleName === 'student') {
+        deptGroup.style.display = "block";
+        batchGroup.style.display = "block";
+        deptSelect.setAttribute('required', 'required');
+        batchSelect.setAttribute('required', 'required');
+    } else {
+        deptGroup.style.display = "none";
+        batchGroup.style.display = "none";
+        deptSelect.removeAttribute('required');
+        batchSelect.removeAttribute('required');
+    }
+}
+
+// Cascade batches selection dynamically
+document.getElementById('c_dept').addEventListener('change', function() {
+    const deptId = this.value;
+    const batchSelect = document.getElementById('c_batch');
+    batchSelect.innerHTML = '<option value="">-- Choose Batch --</option>';
+    if (deptId) {
+        batchesData.filter(b => b.department_id == deptId).forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b.id;
+            opt.textContent = b.name;
+            batchSelect.appendChild(opt);
+        });
+    }
+});
+</script>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="../assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/auth-login.html">Student Portal</a>
+                        <a href="../pages/auth-register.html">Student Registration</a>
+                        <a href="../pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="../pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="../pages/pages-security.html">Security Architecture</a>
+                        <a href="../pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="../pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="../assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = "..\/";</script><script src="../demo/prototype-bridge.js"></script>
+</body>
+</html>

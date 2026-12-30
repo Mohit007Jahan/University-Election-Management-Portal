@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="apple-touch-icon" href="../assets/images/logo_192.png">
+    <link rel="manifest" href="../Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/ux-polish.css">
+    
+                        <link rel="stylesheet" href="../assets/css/auth.css">
+                    
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="../demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="../index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="../assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                    <a href="../pages/auth-verify_receipt.html" class="nav-link">Verify Receipt</a>
+                    <a href="../pages/pages-audit_registry.html" class="nav-link">Audit Registry</a>
+                    <a href="../pages/pages-security.html" class="nav-link">Security</a>
+                    <a href="../pages/auth-login.html" class="nav-link">Sign In</a>
+                    <a href="../pages/auth-register.html" class="nav-link register-btn">Register</a>
+                            </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <a href="../pages/auth-login.html" class="mobile-drawer-item">Login</a>
+                    <a href="../pages/auth-register.html" class="mobile-drawer-item mobile-drawer-register-btn">Register</a>
+                            </nav>
+        </div>
+    </div>
+
+            <!-- Main Container -->
+        <main id="main-content" class="app-main container">
+    
+<div class="auth-wrapper">
+    <div class="auth-split wide">
+        <aside class="auth-aside">
+            <div>
+                <div class="auth-aside-badge">Student Onboarding</div>
+                <h2 class="auth-aside-title">Join Your Campus Election Portal</h2>
+                <p class="auth-aside-copy">Register with your official student credentials and a clear ID photo. Administrators verify accounts before ballot access opens.</p>
+                <ul class="auth-trust-list">
+                    <li class="auth-trust-item"><span class="auth-trust-icon">1</span><span>Fill in your student details &amp; academic unit</span></li>
+                    <li class="auth-trust-item"><span class="auth-trust-icon">2</span><span>Verify your email via the link we send you</span></li>
+                    <li class="auth-trust-item"><span class="auth-trust-icon">3</span><span>Wait for university admin verification approval</span></li>
+                </ul>
+            </div>
+            <div class="auth-aside-footer">
+                <span>Protected by UEMP</span>
+                <span>100% Anonymous Ballots</span>
+            </div>
+        </aside>
+
+        <div class="auth-card in-split">
+            <div class="auth-header">
+                <h1 class="auth-title">Create Student Account</h1>
+                <p class="auth-subtitle">All fields marked required must match your university record</p>
+            </div>
+
+            
+            <div id="client-error-container" class="auth-status status-error" style="display: none;">
+                <span>!</span><span id="client-error-msg"></span>
+            </div>
+
+            <form action="../pages/auth-verify_email.html" method="POST" enctype="multipart/form-data" id="register-form">
+                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px;">
+                    <div class="form-group">
+                        <label for="student_id" class="form-label">Student ID</label>
+                        <input type="text" name="student_id" id="student_id" class="form-input" value="" placeholder="e.g. CSE-2201" maxlength="50" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="full_name" class="form-label">Full Name</label>
+                        <input type="text" name="full_name" id="full_name" class="form-input" value="" placeholder="e.g. Mohit Jahan" maxlength="150" required>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px;">
+                    <div class="form-group">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input type="email" name="email" id="email" class="form-input" value="" placeholder="student@univ.edu" maxlength="150" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="phone" class="form-label">Phone Number</label>
+                        <input type="tel" name="phone" id="phone" class="form-input" value="" placeholder="+8801700000000" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="university_search" class="form-label">University</label>
+                    <input type="search" id="university_search" class="form-input" placeholder="Search by name or acronym (e.g. DU, BUET, GUB, NSU)..." style="margin-bottom: 6px; padding: 8px 12px; font-size: 13px;" autocomplete="off">
+                    <select name="university_id" id="university_id" class="form-input" required>
+                        <option value="">Select University</option>
+                                                    <option value="1" data-slug="gub" selected>
+                                Green University of Bangladesh                            </option>
+                                                    <option value="2" data-slug="du" >
+                                University of Dhaka                            </option>
+                                                    <option value="3" data-slug="buet" >
+                                Bangladesh University of Engineering and Technology                            </option>
+                                                    <option value="4" data-slug="nsu" >
+                                North South University                            </option>
+                                                    <option value="5" data-slug="bracu" >
+                                BRAC University                            </option>
+                                                    <option value="6" data-slug="kuet" >
+                                Khulna University of Engineering &amp; Technology                            </option>
+                                                    <option value="7" data-slug="cuet" >
+                                Chittagong University of Engineering &amp; Technology                            </option>
+                                                    <option value="8" data-slug="ruet" >
+                                Rajshahi University of Engineering &amp; Technology                            </option>
+                                                    <option value="9" data-slug="sust" >
+                                Shahjalal University of Science and Technology                            </option>
+                                                    <option value="10" data-slug="bau" >
+                                Bangladesh Agricultural University                            </option>
+                                            </select>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px;">
+                    <div class="form-group">
+                        <label for="faculty_id" class="form-label">Faculty</label>
+                        <select name="faculty_id" id="faculty_id" class="form-input" required >
+                            <option value="">Select Faculty</option>
+                                                            <option value="1">Faculty of Science &amp; Engineering</option>
+                                                            <option value="2">Faculty of Business Studies</option>
+                                                            <option value="3">Faculty of Law</option>
+                                                    </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="department_id" class="form-label">Department</label>
+                        <select name="department_id" id="department_id" class="form-input" required disabled>
+                            <option value="">Select Department</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="batch_id" class="form-label" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                        <span>Batch / Session</span>
+                        <span id="batch-term-badge" style="display:none;font-family:var(--font-mono);font-size:10px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--neo-bg);box-shadow:var(--neo-inset-sm);color:rgb(var(--color-primary-rgb));letter-spacing:0.06em;text-transform:uppercase;"></span>
+                    </label>
+                    <select name="batch_id" id="batch_id" class="form-input" required disabled>
+                        <option value="">Select Batch / Session</option>
+                    </select>
+                </div>
+
+                <div class="photo-upload-container">
+                    <label for="photo" class="photo-preview-box" id="photo-preview-content" title="Click to choose photo">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted);">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                            <circle cx="12" cy="13" r="4"></circle>
+                        </svg>
+                    </label>
+                    <div class="photo-upload-meta">
+                        <span class="photo-upload-label">Profile Photo (Required)</span>
+                        <span class="photo-upload-hint">JPEG or PNG, max 2 MB. Used by admins for identity review.</span>
+                        <div style="display: flex; gap: 8px; margin-top: 4px;">
+                            <label for="photo" class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px; cursor: pointer;">Choose Photo</label>
+                            <button type="button" id="photo-reset-btn" class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px; display: none;">Remove</button>
+                        </div>
+                    </div>
+                    <input type="file" name="photo" id="photo" accept="image/jpeg,image/png" required style="display: none;">
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px;">
+                    <div class="form-group">
+                        <label for="password" class="form-label">Password</label>
+                        <div class="password-input-container">
+                            <input type="password" name="password" id="password" class="form-input" placeholder="••••••••" required autocomplete="new-password">
+                            <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">Show</button>
+                        </div>
+                        <div class="pw-strength-wrap">
+                            <div class="pw-strength-bar"><div class="pw-strength-fill" id="pw-fill"></div></div>
+                            <div class="pw-strength-label"><span>8+ chars, Aa, 0-9, symbol</span><span id="pw-score"></span></div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="password_confirm" class="form-label">Confirm Password</label>
+                        <div class="password-input-container">
+                            <input type="password" name="password_confirm" id="password_confirm" class="form-input" placeholder="••••••••" required autocomplete="new-password">
+                            <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">Show</button>
+                        </div>
+                        <small id="pw-match-hint" style="display: none; font-size: 11.5px; margin-top: 4px;"></small>
+                    </div>
+                </div>
+
+                <label style="display: flex; align-items: flex-start; gap: 10px; font-size: 12.5px; color: var(--text-secondary); margin: 4px 0 18px; cursor: pointer;">
+                    <input type="checkbox" name="terms_accepted" id="terms_accepted" value="1" required style="margin-top: 2px; accent-color: rgb(var(--color-primary-rgb));">
+                    <span>I agree to the <a href="../pages/pages-terms.html" class="auth-link" target="_blank">Terms of Service</a> and <a href="../pages/pages-privacy_policy.html" class="auth-link" target="_blank">Privacy Policy</a>, and confirm my student information is accurate.</span>
+                </label>
+
+                <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+            </form>
+
+            <div class="auth-footer-links" style="justify-content: center;">
+                <span style="color: var(--text-muted);">Already registered? <a href="../pages/auth-login.html" class="auth-link">Sign In</a></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+window.runWhenReady(() => {
+    const errBox = document.getElementById('client-error-container');
+    const errMsg = document.getElementById('client-error-msg');
+    function showErr(msg) {
+        if (!errBox || !errMsg) return;
+        errMsg.textContent = msg;
+        errBox.style.display = 'flex';
+    }
+
+    // Searchable university picker (supports name, slug & acronyms like BUET, DU, GUB, NSU)
+    const uniSearch = document.getElementById('university_search');
+    const uniSelect = document.getElementById('university_id');
+    if (typeof window.uempBindUniversitySearch === 'function') {
+        window.uempBindUniversitySearch(uniSearch, uniSelect);
+    }
+
+    // Photo preview, drag-and-drop zone & client-side validation + reset
+    const photoInput = document.getElementById('photo');
+    const photoZone = document.querySelector('.photo-upload-container');
+    const previewBox = document.getElementById('photo-preview-content');
+    const resetBtn = document.getElementById('photo-reset-btn');
+    const defaultIcon = previewBox.innerHTML;
+    if (photoZone && photoInput) {
+        ['dragenter', 'dragover'].forEach(evt => photoZone.addEventListener(evt, e => {
+            e.preventDefault();
+            photoZone.classList.add('is-dragover');
+        }));
+        ['dragleave', 'drop'].forEach(evt => photoZone.addEventListener(evt, e => {
+            e.preventDefault();
+            photoZone.classList.remove('is-dragover');
+        }));
+        photoZone.addEventListener('drop', e => {
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                photoInput.files = e.dataTransfer.files;
+                photoInput.dispatchEvent(new Event('change'));
+            }
+        });
+    }
+    photoInput.addEventListener('change', () => {
+        const file = photoInput.files[0];
+        if (!file) return;
+        if (!['image/jpeg', 'image/png'].includes(file.type)) {
+            showErr('Please select a JPEG or PNG image.');
+            photoInput.value = '';
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            showErr('Profile photo must be 2 MB or smaller.');
+            photoInput.value = '';
+            return;
+        }
+        if (errBox) errBox.style.display = 'none';
+        const reader = new FileReader();
+        reader.onload = e => {
+            previewBox.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.alt = 'Preview';
+            previewBox.appendChild(img);
+            resetBtn.style.display = 'inline-flex';
+        };
+        reader.readAsDataURL(file);
+    });
+    resetBtn.addEventListener('click', () => {
+        photoInput.value = '';
+        previewBox.innerHTML = defaultIcon;
+        resetBtn.style.display = 'none';
+    });
+
+    // Password strength + match indicator
+    const pw = document.getElementById('password');
+    const pw2 = document.getElementById('password_confirm');
+    const fill = document.getElementById('pw-fill');
+    const scoreEl = document.getElementById('pw-score');
+    const matchHint = document.getElementById('pw-match-hint');
+    pw.addEventListener('input', () => {
+        const v = pw.value;
+        let s = 0;
+        if (v.length >= 8) s++;
+        if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++;
+        if (/[0-9]/.test(v)) s++;
+        if (/[^A-Za-z0-9\s]/.test(v)) s++;
+        const colors = ['#EF4444', '#F59E0B', '#3B82F6', '#10B981'];
+        const labels = ['Weak', 'Fair', 'Good', 'Strong'];
+        fill.style.width = (s * 25) + '%';
+        fill.style.background = v ? colors[Math.max(0, s - 1)] : 'transparent';
+        scoreEl.textContent = v ? labels[Math.max(0, s - 1)] : '';
+    });
+    const checkMatch = () => {
+        if (!pw2.value) { matchHint.style.display = 'none'; return; }
+        matchHint.style.display = 'block';
+        const ok = pw.value === pw2.value;
+        matchHint.style.color = ok ? '#10B981' : '#EF4444';
+        matchHint.textContent = ok ? 'Passwords match' : 'Passwords do not match';
+    };
+    pw.addEventListener('input', checkMatch);
+    pw2.addEventListener('input', checkMatch);
+
+    // Dynamic cascade: University -> Faculty -> Department -> Batch
+    const facSelect = document.getElementById('faculty_id');
+    const deptSelect = document.getElementById('department_id');
+    const batchSelect = document.getElementById('batch_id');
+
+    function populateSelect(sel, url, placeholder, emptyLabel, onData) {
+        sel.disabled = true;
+        sel.innerHTML = `<option value="">Loading...</option>`;
+        fetch(url)
+            .then(r => r.json())
+            .then(data => {
+                if (typeof onData === 'function') onData(data);
+                sel.innerHTML = `<option value="">${placeholder}</option>`;
+                if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+                    data.data.forEach(item => {
+                        const o = document.createElement('option');
+                        o.value = item.id;
+                        o.textContent = item.name;
+                        sel.appendChild(o);
+                    });
+                    sel.disabled = false;
+                } else {
+                    sel.innerHTML = `<option value="">${emptyLabel}</option>`;
+                }
+            })
+            .catch(() => {
+                sel.innerHTML = `<option value="">Error loading</option>`;
+            });
+    }
+
+    const termBadge = document.getElementById('batch-term-badge');
+    uniSelect.addEventListener('change', () => {
+        deptSelect.innerHTML = '<option value="">Select Department</option>'; deptSelect.disabled = true;
+        batchSelect.innerHTML = '<option value="">Select Batch / Session</option>'; batchSelect.disabled = true;
+        if (termBadge) { termBadge.style.display = 'none'; termBadge.textContent = ''; }
+        if (!uniSelect.value) { facSelect.innerHTML = '<option value="">Select Faculty</option>'; facSelect.disabled = true; return; }
+        populateSelect(
+            facSelect,
+            "/auth/get_faculties?university_id=" + encodeURIComponent(uniSelect.value),
+            'Select Faculty',
+            'No faculties found',
+            (res) => {
+                if (termBadge && res && res.academic_term) {
+                    termBadge.textContent = res.academic_term;
+                    termBadge.style.display = 'inline-flex';
+                }
+            }
+        );
+    });
+
+    facSelect.addEventListener('change', () => {
+        batchSelect.innerHTML = '<option value="">Select Batch / Session</option>'; batchSelect.disabled = true;
+        if (!facSelect.value) { deptSelect.innerHTML = '<option value="">Select Department</option>'; deptSelect.disabled = true; return; }
+        populateSelect(deptSelect, "/auth/get_departments?faculty_id=" + encodeURIComponent(facSelect.value), 'Select Department', 'No departments found');
+    });
+
+    deptSelect.addEventListener('change', () => {
+        if (!deptSelect.value) { batchSelect.innerHTML = '<option value="">Select Batch / Session</option>'; batchSelect.disabled = true; return; }
+        populateSelect(batchSelect, "/auth/get_batches?department_id=" + encodeURIComponent(deptSelect.value), 'Select Batch / Session', 'No batches found');
+    });
+});
+</script>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="../assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/auth-login.html">Student Portal</a>
+                        <a href="../pages/auth-register.html">Student Registration</a>
+                        <a href="../pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="../pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="../pages/pages-security.html">Security Architecture</a>
+                        <a href="../pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="../pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="../assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = "..\/";</script><script src="../demo/prototype-bridge.js"></script>
+</body>
+</html>

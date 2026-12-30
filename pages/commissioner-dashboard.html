@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Commissioner Dashboard | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="apple-touch-icon" href="../assets/images/logo_192.png">
+    <link rel="manifest" href="../Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/ux-polish.css">
+    
+                <link rel="stylesheet" href="../assets/css/sidebar.css">
+        
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="../demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="../index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="../assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                                        <a href="../pages/user-profile.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Profile 
+                                                    <span style="background: rgb(var(--color-secondary-rgb)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;">2</span>
+                                            </a>
+                    <a href="../pages/user-candidates.html" class="nav-link">Candidates</a>
+                    <a href="../pages/user-messages.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Messages
+                                                    <span style="background: rgb(var(--color-primary-rgb, 59, 130, 246)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;" aria-label="1 unread messages">1</span>
+                                            </a>
+                    <a href="../pages/user-debates.html" class="nav-link">Debates</a>
+                    
+                                            <a href="../pages/commissioner-dashboard.html" class="nav-link">Dashboard</a>
+                        <!-- Commissioner Dropdown -->
+                        <div class="nav-dropdown-container">
+                            <button class="nav-dropdown-trigger" style="display:inline-flex;align-items:center;gap:4px;">Commissioner <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+                            <div class="nav-dropdown-menu">
+                                <a href="../pages/commissioner-dashboard.html" style="font-weight: 600; color: #60a5fa;">Oversight Dashboard</a>
+                                <a href="../pages/admin-election_management.html">Elections</a>
+                                <a href="../pages/admin-user_management.html">Users</a>
+                                <a href="../pages/admin-academics.html">Academics</a>
+                                <a href="../pages/admin-sessions.html">Sessions</a>
+                                <a href="../pages/admin-analytics.html">Analytics</a>
+                                <a href="../pages/admin-announcements.html">Announcements</a>
+                                <a href="../pages/admin-audit_logs.html">Security Audits</a>
+                            </div>
+                        </div>
+
+                                                </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                                    <!-- User Account Dropdown -->
+                    <div class="nav-dropdown-container user-menu">
+                        <button class="nav-dropdown-trigger user-menu-trigger">
+                                                            <div class="avatar-placeholder">M</div>
+                                                        <span class="user-name-label">MD.</span> <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>                        </button>
+                        <div class="nav-dropdown-menu user-dropdown">
+                            <div class="dropdown-header">
+                                <p class="dropdown-fullname">MD. MOHIT JAHAN SHUVO</p>
+                                <p class="dropdown-role">Election Commissioner</p>
+                            </div>
+                            <hr class="dropdown-divider">
+                            <a href="../pages/user-profile.html" class="dropdown-item">My Profile</a>
+                            <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                <button type="submit" class="dropdown-item logout-link" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit;">Logout</button>
+                            </form>
+                        </div>
+                    </div>
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <div class="mobile-drawer-user-info">
+                                                    <div class="mobile-drawer-avatar-placeholder">M</div>
+                                                <div class="mobile-drawer-user-text">
+                            <p class="mobile-drawer-fullname">MD. MOHIT JAHAN SHUVO</p>
+                            <p class="mobile-drawer-role">Election Commissioner</p>
+                        </div>
+                    </div>
+                    
+                    <a href="../pages/user-profile.html" class="mobile-drawer-item">My Profile</a>
+                    <a href="../pages/user-candidates.html" class="mobile-drawer-item">Candidates</a>
+                    <a href="../pages/user-messages.html" class="mobile-drawer-item">Messages</a>
+                    <a href="../pages/user-debates.html" class="mobile-drawer-item">Debates</a>
+                    
+                                            <a href="../pages/commissioner-dashboard.html" class="mobile-drawer-item admin-link">Oversight Dashboard</a>
+                        <a href="../pages/admin-election_management.html" class="mobile-drawer-item">Elections</a>
+                        <a href="../pages/admin-user_management.html" class="mobile-drawer-item">Users</a>
+                        <a href="../pages/admin-sessions.html" class="mobile-drawer-item">Sessions</a>
+                        <a href="../pages/admin-analytics.html" class="mobile-drawer-item">Analytics</a>
+                        <a href="../pages/admin-announcements.html" class="mobile-drawer-item">Announcements</a>
+                        <a href="../pages/admin-audit_logs.html" class="mobile-drawer-item">Security Audits</a>
+                                        
+                    <hr class="mobile-drawer-divider">
+                    <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                        <button type="submit" class="mobile-drawer-item mobile-drawer-logout" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit; text-align: left;">Logout</button>
+                    </form>
+                            </nav>
+        </div>
+    </div>
+
+            <div class="uemp-shell">
+            <aside class="uemp-sidebar" aria-label="Staff Navigation">
+                <div class="uemp-sidebar-brand">
+                    <div class="uemp-sidebar-kicker">
+                        Oversight Desk                    </div>
+                    <div class="uemp-sidebar-tenant">
+                        Green University of Bangladesh                    </div>
+                </div>
+
+                
+                <div class="uemp-sidebar-group">
+                    <div class="uemp-sidebar-group-label">Operations</div>
+                                            <a href="../pages/commissioner-dashboard.html" class="uemp-sidebar-link is-active"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> Oversight</a>
+                                        <a href="../pages/admin-election_management.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m9 12 2 2 4-4"/></svg> Elections</a>
+                    <a href="../pages/admin-user_management.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg> Voters &amp; Users</a>
+                    <a href="../pages/admin-academics.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg> Academics</a>
+                    <a href="../pages/admin-announcements.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg> Announcements</a>
+                </div>
+
+                <div class="uemp-sidebar-group">
+                    <div class="uemp-sidebar-group-label">Security &amp; Data</div>
+                    <a href="../pages/admin-analytics.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg> Analytics</a>
+                    <a href="../pages/admin-sessions.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg> Sessions</a>
+                    <a href="../pages/admin-audit_logs.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Audit Logs</a>
+                                    </div>
+
+                <div class="uemp-sidebar-footer">
+                    <a href="../pages/user-profile.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> My Profile</a>
+                    <a href="../pages/auth-verify_receipt.html" class="uemp-sidebar-link"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg> Verify Receipt</a>
+                </div>
+            </aside>
+            <main id="main-content" class="app-main">
+    
+<style>
+.dashboard-grid {
+    display: grid; grid-template-columns: 1fr; gap: 32px;
+}
+@media (min-width: 1024px) {
+    .dashboard-grid { grid-template-columns: 2fr 1fr; }
+}
+.comm-card {
+    background: var(--bg-surface); border: 1px solid var(--border-color);
+    border-radius: 14px; padding: 24px; box-shadow: var(--shadow-md);
+    backdrop-filter: blur(var(--glass-blur)); margin-bottom: 24px;
+}
+.comm-card:last-child { margin-bottom: 0; }
+.section-title {
+    font-family: var(--font-heading); font-size: 20px; font-weight: 700;
+    margin-bottom: 20px; border-bottom: 1px solid var(--border-color);
+    padding-bottom: 10px; display: flex; align-items: center; gap: 8px;
+    color: var(--text-primary);
+}
+.verify-panel {
+    background: rgba(245, 158, 11, 0.04); border: 1px solid rgba(245, 158, 11, 0.25);
+    border-radius: 14px; padding: 28px; margin-bottom: 32px; box-shadow: var(--shadow-lg);
+}
+.verify-list {
+    margin: 20px 0; padding-left: 20px;
+}
+.verify-list li {
+    margin-bottom: 10px; font-size: 14px; color: var(--text-primary);
+}
+.badge-status {
+    padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; white-space: nowrap; display: inline-flex; align-items: center;
+}
+.badge-draft { background: rgba(107, 114, 128, 0.15); color: #9CA3AF; }
+.badge-active { background: rgba(37, 99, 235, 0.15); color: #60A5FA; }
+.badge-verification { background: rgba(245, 158, 11, 0.15); color: #FBBF24; }
+.badge-published { background: rgba(16, 185, 129, 0.15); color: #34D399; }
+.badge-archived { background: rgba(156, 163, 175, 0.1); color: #6B7280; }
+
+.log-item {
+    padding: 12px 0; border-bottom: 1px solid var(--border-color); font-size: 13px;
+}
+.log-item:last-child { border-bottom: none; }
+.log-meta {
+    display: flex; justify-content: space-between; color: var(--text-muted); font-size: 11px; margin-top: 4px;
+}
+</style>
+
+<div style="margin-bottom: 32px;">
+    <h1 style="font-family: var(--font-heading); font-size: 28px; font-weight: 800; margin-bottom: 6px; display:flex; align-items:center; gap:10px;"><svg class="uemp-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg> Commissioner Oversight Panel</h1>
+    <p style="color: var(--text-secondary); font-size: 14px;">Review tallies, verify audit trails, and release certified results for your university.</p>
+</div>
+
+<!-- Alerts -->
+
+<!-- 1. Result Verification & Publication Form Panel (Triggered by verify_election_id parameter) -->
+    <div class="verify-panel">
+        <h2 style="font-family: var(--font-heading); font-size: 22px; font-weight: 800; color: #F59E0B; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+            <svg class="uemp-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Verification &amp; Publication Review
+        </h2>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 24px;">
+            You are verifying the results for: <strong>GUCC Executive Committee Election 2026</strong>. Please audit the statistics and checklists before publishing.
+        </p>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-bottom: 24px;">
+            <!-- Tally of Votes -->
+            <div>
+                <h4 style="font-size: 15px; font-weight: 600; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 6px; display:flex; align-items:center; gap:6px;"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 12 2 2 4-4"/><path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7Z"/><path d="M22 19H2"/></svg> Candidate Tallies</h4>
+                                    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
+                                <th style="padding: 6px 0; text-align: left;">Candidate Name</th>
+                                <th style="padding: 6px 0; text-align: left;">Position</th>
+                                <th style="padding: 6px 0; text-align: right;">Votes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                                                            <tr style="border-bottom: 1px dashed var(--border-color);">
+                                    <td style="padding: 8px 0; font-weight: 600;">MD. MOHIT JAHAN SHUVO</td>
+                                    <td style="padding: 8px 0;">President</td>
+                                    <td style="padding: 8px 0; text-align: right; font-weight: 700; color: #10B981;">542</td>
+                                </tr>
+                                                            <tr style="border-bottom: 1px dashed var(--border-color);">
+                                    <td style="padding: 8px 0; font-weight: 600;">Md. Rakibul Islam</td>
+                                    <td style="padding: 8px 0;">President</td>
+                                    <td style="padding: 8px 0; text-align: right; font-weight: 700; color: #10B981;">444</td>
+                                </tr>
+                                                            <tr style="border-bottom: 1px dashed var(--border-color);">
+                                    <td style="padding: 8px 0; font-weight: 600;">Farhana Akter</td>
+                                    <td style="padding: 8px 0;">General Secretary</td>
+                                    <td style="padding: 8px 0; text-align: right; font-weight: 700; color: #10B981;">511</td>
+                                </tr>
+                                                            <tr style="border-bottom: 1px dashed var(--border-color);">
+                                    <td style="padding: 8px 0; font-weight: 600;">Tanvir Ahmed</td>
+                                    <td style="padding: 8px 0;">General Secretary</td>
+                                    <td style="padding: 8px 0; text-align: right; font-weight: 700; color: #10B981;">475</td>
+                                </tr>
+                                                            <tr style="border-bottom: 1px dashed var(--border-color);">
+                                    <td style="padding: 8px 0; font-weight: 600;">Nusrat Jahan</td>
+                                    <td style="padding: 8px 0;">Treasurer</td>
+                                    <td style="padding: 8px 0; text-align: right; font-weight: 700; color: #10B981;">604</td>
+                                </tr>
+                                                            <tr style="border-bottom: 1px dashed var(--border-color);">
+                                    <td style="padding: 8px 0; font-weight: 600;">Mehedi Hasan</td>
+                                    <td style="padding: 8px 0;">Treasurer</td>
+                                    <td style="padding: 8px 0; text-align: right; font-weight: 700; color: #10B981;">382</td>
+                                </tr>
+                                                    </tbody>
+                    </table>
+                            </div>
+
+            <!-- Turnout Stats & Verification Checklist -->
+            <div>
+                <h4 style="font-size: 15px; font-weight: 600; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 6px; display:flex; align-items:center; gap:6px;"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg> Participation Metrics</h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
+                    <div style="background: rgba(255,255,255,0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                        <p style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Total Voters</p>
+                        <p style="font-size: 18px; font-weight: 700;">1420</p>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                        <p style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Turnout Rate</p>
+                        <p style="font-size: 18px; font-weight: 700; color: #2563EB;">69.4%</p>
+                    </div>
+                </div>
+
+                <h4 style="font-size: 15px; font-weight: 600; margin-bottom: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 6px; display:flex; align-items:center; gap:6px;"><svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> Security Audit Checklist (Live SQL)</h4>
+                                <ul class="verify-list" style="list-style: none; padding-left: 0;">
+                                                                        <li style="color: #10B981;">
+                                <span style="display:inline-flex; align-items:center; gap:6px;"><svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><strong></strong></span>
+                                <span style="display: block; font-size: 12px; color: var(--text-muted); margin-left: 20px;">
+                                    986 unique voters reconciled                                </span>
+                            </li>
+                                                    <li style="color: #10B981;">
+                                <span style="display:inline-flex; align-items:center; gap:6px;"><svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><strong></strong></span>
+                                <span style="display: block; font-size: 12px; color: var(--text-muted); margin-left: 20px;">
+                                    COUNT(votes) matches candidates.votes_count                                </span>
+                            </li>
+                                                    <li style="color: #10B981;">
+                                <span style="display:inline-flex; align-items:center; gap:6px;"><svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><strong></strong></span>
+                                <span style="display: block; font-size: 12px; color: var(--text-muted); margin-left: 20px;">
+                                    986 receipts verified                                </span>
+                            </li>
+                                                            </ul>
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 16px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+            <a href="../pages/commissioner-dashboard.html" class="btn" style="background: rgba(255,255,255,0.08); color: var(--text-primary); border: 1px solid var(--border-color);">Cancel</a>
+            <form action="../index.html" method="POST" style="display: inline;">
+                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                <input type="hidden" name="election_id" value="1">
+                <button type="submit" class="btn"  style="background: #10B981; color: white; cursor: pointer;" data-confirm="Publish these results? This will release the vote tallies to the public." data-confirm-title="Certify & Publish Results" data-confirm-type="warning">
+                    Certify & Publish Results                </button>
+            </form>
+        </div>
+    </div>
+
+<div class="dashboard-grid">
+    <!-- Left Column: Election Management -->
+    <div>
+        <div class="comm-card">
+            <h2 class="section-title" style="display:flex; align-items:center; gap:8px;"><svg class="uemp-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m9 12 2 2 4-4"/></svg> University Elections</h2>
+            
+                            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--border-color); text-align: left; color: var(--text-muted);">
+                            <th style="padding: 12px 8px;">Election Title</th>
+                            <th style="padding: 12px 8px;">Timeline</th>
+                            <th style="padding: 12px 8px;">Status</th>
+                            <th style="padding: 12px 8px; text-align: right;">Oversight Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                                                    <tr style="border-bottom: 1px solid var(--border-color);">
+                                <td style="padding: 16px 8px; font-weight: 600; color: var(--text-primary);">
+                                    GUCC Executive Committee Election 2026                                </td>
+                                <td style="padding: 16px 8px; font-size: 12px; color: var(--text-secondary);">
+                                    <div>Starts: Dec 28, 2026 09:00</div>
+                                    <div>Ends: Jan 05, 2027 17:00</div>
+                                </td>
+                                <td style="padding: 16px 8px;">
+                                                                        <span class="badge-status badge-active">
+                                        Voting Open                                    </span>
+                                </td>
+                                <td style="padding: 16px 8px; text-align: right; white-space: nowrap;">
+                                                                            <span style="color: var(--text-muted); font-size: 12px;">No actions required</span>
+                                                                                                        </td>
+                            </tr>
+                                                    <tr style="border-bottom: 1px solid var(--border-color);">
+                                <td style="padding: 16px 8px; font-weight: 600; color: var(--text-primary);">
+                                    GUB Debating Society Annual Poll 2026                                </td>
+                                <td style="padding: 16px 8px; font-size: 12px; color: var(--text-secondary);">
+                                    <div>Starts: Nov 10, 2026 09:00</div>
+                                    <div>Ends: Nov 14, 2026 17:00</div>
+                                </td>
+                                <td style="padding: 16px 8px;">
+                                                                        <span class="badge-status badge-published">
+                                        Results Published                                    </span>
+                                </td>
+                                <td style="padding: 16px 8px; text-align: right; white-space: nowrap;">
+                                                                            <span style="color: #10B981; font-size: 12px; font-weight: 600; margin-right: 8px; display:inline-flex; align-items:center; gap:4px;"><svg class="uemp-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> Certified</span>
+                                                                                                                <a href="../index.html"
+                                           class="btn-xs" style="background: rgba(59, 130, 246, 0.12); color: #60A5FA; padding: 6px 10px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 600; margin-left: 6px; display:inline-flex; align-items:center; gap:4px;">
+                                            <svg class="uemp-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> CSV
+                                        </a>
+                                                                    </td>
+                            </tr>
+                                                    <tr style="border-bottom: 1px solid var(--border-color);">
+                                <td style="padding: 16px 8px; font-weight: 600; color: var(--text-primary);">
+                                    CSE Department Seminar Representative                                </td>
+                                <td style="padding: 16px 8px; font-size: 12px; color: var(--text-secondary);">
+                                    <div>Starts: Jan 10, 2027 09:00</div>
+                                    <div>Ends: Jan 14, 2027 17:00</div>
+                                </td>
+                                <td style="padding: 16px 8px;">
+                                                                        <span class="badge-status badge-draft">
+                                        candidate_application                                    </span>
+                                </td>
+                                <td style="padding: 16px 8px; text-align: right; white-space: nowrap;">
+                                                                            <span style="color: var(--text-muted); font-size: 12px;">No actions required</span>
+                                                                                                        </td>
+                            </tr>
+                                            </tbody>
+                </table>
+                </div>
+                    </div>
+    </div>
+
+    <!-- Right Column: Anomaly Monitor & Security Auditing -->
+    <div>
+        <div class="comm-card">
+            <h2 class="section-title" style="display:flex; align-items:center; gap:8px;"><svg class="uemp-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Anomaly Monitor (24h)</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                <div style="background: rgba(255,255,255,0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">New Pending Users</div>
+                    <div style="font-size: 20px; font-weight: 700; color: var(--text-primary);">0</div>
+                </div>
+                <div style="background: rgba(255,255,255,0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Security Alerts</div>
+                    <div style="font-size: 20px; font-weight: 700; color: #10B981;">0</div>
+                </div>
+            </div>
+                            <div style="font-size: 12px; color: var(--text-muted);">No IP clustering anomalies detected in the last 24 hours.</div>
+                    </div>
+
+        <div class="comm-card">
+            <h2 class="section-title" style="display:flex; align-items:center; gap:8px;"><svg class="uemp-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Reported Messages</h2>
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                            <div style="padding: 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-subtle); font-size: 12.5px;">
+                            <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">Reported by Farhana Akter</div>
+                            <div style="color: var(--text-secondary); margin-bottom: 6px;">Demo flagged message awaiting review.</div>
+                            <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Reason: Off-topic spam</div>
+                            <div style="display: flex; gap: 6px;">
+                                <form action="../index.html" method="POST" style="margin: 0;">
+                                    <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                    <input type="hidden" name="report_id" value="1">
+                                    <input type="hidden" name="status" value="reviewed">
+                                    <button type="submit" class="btn-xs btn-verify">Mark Reviewed</button>
+                                </form>
+                                <form action="../index.html" method="POST" style="margin: 0;">
+                                    <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                    <input type="hidden" name="report_id" value="1">
+                                    <input type="hidden" name="status" value="dismissed">
+                                    <button type="submit" class="btn-xs">Dismiss</button>
+                                </form>
+                            </div>
+                        </div>
+                                    </div>
+                    </div>
+
+        <div class="comm-card">
+            <h2 class="section-title" style="display:flex; align-items:center; gap:8px;"><svg class="uemp-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Security Oversight</h2>
+            <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 16px;">
+                Real-time tracking of platform administrative events, login activity, and vote casting logs.
+            </p>
+
+                            <div>
+                                            <div class="log-item">
+                            <strong style="color: var(--text-primary);">merkle root published</strong>
+                            <p style="color: var(--text-secondary); margin-top: 2px; font-size: 12px;">Published canonical SHA-256 Merkle root for Election #2 (518 leaves)</p>
+                            <div class="log-meta">
+                                <span style="display:inline-flex; align-items:center; gap:4px;"><svg class="uemp-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> MD. MOHIT JAHAN SHUVO</span>
+                                <span>2026-12-30 17:42:00</span>
+                            </div>
+                        </div>
+                                            <div class="log-item">
+                            <strong style="color: var(--text-primary);">election certified</strong>
+                            <p style="color: var(--text-secondary); margin-top: 2px; font-size: 12px;">Integrity audit passed (5/5 checks) — Election #2 published</p>
+                            <div class="log-meta">
+                                <span style="display:inline-flex; align-items:center; gap:4px;"><svg class="uemp-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> MD. MOHIT JAHAN SHUVO</span>
+                                <span>2026-12-30 17:38:00</span>
+                            </div>
+                        </div>
+                                            <div class="log-item">
+                            <strong style="color: var(--text-primary);">mail config updated</strong>
+                            <p style="color: var(--text-secondary); margin-top: 2px; font-size: 12px;">Updated encrypted SMTP configuration (driver=smtp, provider=brevo)</p>
+                            <div class="log-meta">
+                                <span style="display:inline-flex; align-items:center; gap:4px;"><svg class="uemp-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> MD. MOHIT JAHAN SHUVO</span>
+                                <span>2026-12-30 12:35:00</span>
+                            </div>
+                        </div>
+                                            <div class="log-item">
+                            <strong style="color: var(--text-primary);">mfa enabled</strong>
+                            <p style="color: var(--text-secondary); margin-top: 2px; font-size: 12px;">RFC 6238 TOTP MFA enrolled with 8 recovery codes</p>
+                            <div class="log-meta">
+                                <span style="display:inline-flex; align-items:center; gap:4px;"><svg class="uemp-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> MD. MOHIT JAHAN SHUVO</span>
+                                <span>2026-12-30 11:10:00</span>
+                            </div>
+                        </div>
+                                    </div>
+                    </div>
+    </div>
+</div>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="../assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/auth-login.html">Student Portal</a>
+                        <a href="../pages/auth-register.html">Student Registration</a>
+                        <a href="../pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="../pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="../pages/pages-security.html">Security Architecture</a>
+                        <a href="../pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="../pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="../assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = "..\/";</script><script src="../demo/prototype-bridge.js"></script>
+</body>
+</html>

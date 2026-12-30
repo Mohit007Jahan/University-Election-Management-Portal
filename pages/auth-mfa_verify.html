@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Two-Factor Verification | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="apple-touch-icon" href="../assets/images/logo_192.png">
+    <link rel="manifest" href="../Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/ux-polish.css">
+    
+                        <link rel="stylesheet" href="../assets/css/auth.css">
+                    
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="../demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="../index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="../assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                    <a href="../pages/auth-verify_receipt.html" class="nav-link">Verify Receipt</a>
+                    <a href="../pages/pages-audit_registry.html" class="nav-link">Audit Registry</a>
+                    <a href="../pages/pages-security.html" class="nav-link">Security</a>
+                    <a href="../pages/auth-login.html" class="nav-link">Sign In</a>
+                    <a href="../pages/auth-register.html" class="nav-link register-btn">Register</a>
+                            </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <a href="../pages/auth-login.html" class="mobile-drawer-item">Login</a>
+                    <a href="../pages/auth-register.html" class="mobile-drawer-item mobile-drawer-register-btn">Register</a>
+                            </nav>
+        </div>
+    </div>
+
+            <!-- Main Container -->
+        <main id="main-content" class="app-main container">
+    
+<div class="auth-wrapper">
+    <div class="auth-split">
+        <aside class="auth-aside">
+            <div>
+                <div class="auth-aside-badge">Enhanced Security</div>
+                <h2 class="auth-aside-title">Two-Factor Verification</h2>
+                <p class="auth-aside-copy">Your account is protected with RFC 6238 TOTP two-factor authentication. Confirm your identity to open your session.</p>
+                <ul class="auth-trust-list">
+                    <li class="auth-trust-item"><span class="auth-trust-icon">1</span><span>Open your authenticator app and read the 6-digit code</span></li>
+                    <li class="auth-trust-item"><span class="auth-trust-icon">2</span><span>Lost your device? Enter a single-use recovery code</span></li>
+                    <li class="auth-trust-item"><span class="auth-trust-icon">3</span><span>Challenge expires automatically after 5 minutes</span></li>
+                </ul>
+            </div>
+            <div class="auth-aside-footer">
+                <span>Protected by UEMP</span>
+                <a href="../pages/auth-login.html" class="auth-link" style="font-size: 12px;">Back to Sign In →</a>
+            </div>
+        </aside>
+
+        <div class="auth-card in-split">
+            <div class="auth-header">
+                <h1 class="auth-title">Verify Your Identity</h1>
+                <p class="auth-subtitle">Enter the 6-digit code from your authenticator app or a recovery code</p>
+            </div>
+
+            
+            <form action="../pages/user-voting_booth.html" method="POST" autocomplete="off">
+                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                <div class="form-group">
+                    <label for="mfa_code" class="form-label">Authenticator or Recovery Code</label>
+                    <input type="text" name="mfa_code" id="mfa_code" class="form-input tabular-nums"
+                           placeholder="123456 or A1B2C3D4E5" maxlength="16"
+                           autocomplete="one-time-code" required autofocus
+                           style="text-align:center; font-size:18px; letter-spacing:0.14em; font-weight:600;">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" style="margin-top:8px;">Verify &amp; Continue</button>
+            </form>
+
+            <div class="auth-footer-links" style="justify-content:center;">
+                <a href="../pages/auth-login.html" class="auth-link">Cancel and return to Sign In</a>
+            </div>
+        </div>
+    </div>
+</div>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="../assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/auth-login.html">Student Portal</a>
+                        <a href="../pages/auth-register.html">Student Registration</a>
+                        <a href="../pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="../pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="../pages/pages-security.html">Security Architecture</a>
+                        <a href="../pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="../pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="../assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = "..\/";</script><script src="../demo/prototype-bridge.js"></script>
+</body>
+</html>

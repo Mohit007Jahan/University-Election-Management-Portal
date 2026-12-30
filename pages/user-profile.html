@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="apple-touch-icon" href="../assets/images/logo_192.png">
+    <link rel="manifest" href="../Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/ux-polish.css">
+    
+            
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="../demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="../index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="../assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                                        <a href="../pages/user-profile.html" class="nav-link is-current" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Profile 
+                                                    <span style="background: rgb(var(--color-secondary-rgb)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;">2</span>
+                                            </a>
+                    <a href="../pages/user-candidates.html" class="nav-link">Candidates</a>
+                    <a href="../pages/user-messages.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Messages
+                                                    <span style="background: rgb(var(--color-primary-rgb, 59, 130, 246)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;" aria-label="1 unread messages">1</span>
+                                            </a>
+                    <a href="../pages/user-debates.html" class="nav-link">Debates</a>
+                    
+                                            <a href="../pages/user-voting_booth.html" class="nav-link voting-booth-btn">Voting Booth</a>
+                                                </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                                    <!-- User Account Dropdown -->
+                    <div class="nav-dropdown-container user-menu">
+                        <button class="nav-dropdown-trigger user-menu-trigger">
+                                                            <div class="avatar-placeholder">M</div>
+                                                        <span class="user-name-label">MD.</span> <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>                        </button>
+                        <div class="nav-dropdown-menu user-dropdown">
+                            <div class="dropdown-header">
+                                <p class="dropdown-fullname">MD. MOHIT JAHAN SHUVO</p>
+                                <p class="dropdown-role">Student</p>
+                            </div>
+                            <hr class="dropdown-divider">
+                            <a href="../pages/user-profile.html" class="dropdown-item">My Profile</a>
+                            <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                <button type="submit" class="dropdown-item logout-link" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit;">Logout</button>
+                            </form>
+                        </div>
+                    </div>
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <div class="mobile-drawer-user-info">
+                                                    <div class="mobile-drawer-avatar-placeholder">M</div>
+                                                <div class="mobile-drawer-user-text">
+                            <p class="mobile-drawer-fullname">MD. MOHIT JAHAN SHUVO</p>
+                            <p class="mobile-drawer-role">Student</p>
+                        </div>
+                    </div>
+                    
+                    <a href="../pages/user-profile.html" class="mobile-drawer-item">My Profile</a>
+                    <a href="../pages/user-candidates.html" class="mobile-drawer-item">Candidates</a>
+                    <a href="../pages/user-messages.html" class="mobile-drawer-item">Messages</a>
+                    <a href="../pages/user-debates.html" class="mobile-drawer-item">Debates</a>
+                    
+                                            <a href="../pages/user-voting_booth.html" class="mobile-drawer-item mobile-drawer-voting-btn">Voting Booth</a>
+                                        
+                    <hr class="mobile-drawer-divider">
+                    <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                        <button type="submit" class="mobile-drawer-item mobile-drawer-logout" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit; text-align: left;">Logout</button>
+                    </form>
+                            </nav>
+        </div>
+    </div>
+
+            <!-- Main Container -->
+        <main id="main-content" class="app-main container">
+    
+<div style="display: grid; grid-template-columns: 280px 1fr; gap: 32px; align-items: start;">
+    <!-- Left Sidebar: Profile Summary Card -->
+    <aside style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; text-align: center;">
+        <div class="profile-photo-wrapper" style="position: relative; width: 120px; height: 120px; margin: 0 auto 16px auto;">
+                            <div style="width: 100%; height: 100%; border-radius: 50%; background: rgb(var(--color-secondary-rgb)); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: 800;">
+                    M                </div>
+                        
+            <span style="position: absolute; bottom: 0; right: 0; padding: 3px 8px; font-size: 10px; font-weight: 700; border-radius: 20px; background: #065F46; color: #A7F3D0; border: 2px solid var(--bg-surface); text-transform: uppercase;">
+                verified            </span>
+        </div>
+        
+        <h2 style="font-family: var(--font-heading); font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">MD. MOHIT JAHAN SHUVO</h2>
+        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;">ID: 211002099</p>
+        
+        <div style="margin-bottom: 16px; display: flex; flex-direction: column; gap: 8px;">
+                                                <a href="../pages/user-campaign_edit.html" class="btn btn-primary" style="display: block; width: 100%; padding: 8px 12px; font-size: 12px; text-decoration: none; border-radius: 6px; font-weight: 600; text-align: center; box-shadow: 0 4px 12px rgba(var(--color-primary-rgb), 0.25);">Manage Campaign Profile</a>
+                                        <button id="toggle-edit-profile-btn" class="btn btn-secondary" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 8px 12px; font-size: 12px; border-radius: 6px; font-weight: 600; text-align: center;"><svg class="uemp-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"/></svg> Edit Profile Card</button>
+        </div>
+        
+        <hr style="border: 0; border-top: 1px solid var(--border-color); margin-bottom: 16px;">
+        
+        <div style="text-align: left; font-size: 13px; display: flex; flex-direction: column; gap: 12px; color: var(--text-secondary);">
+            <div>
+                <strong style="display: block; color: var(--text-primary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Department</strong>
+                <span>Computer Science &amp; Engineering (CSE)</span>
+            </div>
+            <div>
+                <strong style="display: block; color: var(--text-primary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Academic Batch</strong>
+                <span>211</span>
+            </div>
+            <div>
+                <strong style="display: block; color: var(--text-primary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Email Address</strong>
+                <span>mohit.shuvo@demo.uemp.edu</span>
+                                    <span style="display: inline-block; margin-top: 4px; font-size: 10.5px; font-weight: 700; color: #10B981;">✓ Verified</span>
+                            </div>
+            <div>
+                <strong style="display: block; color: var(--text-primary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Phone Number</strong>
+                <span>+8801700000000</span>
+            </div>
+            <div>
+                <strong style="display: block; color: var(--text-primary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Language</strong>
+                <form action="../index.html" method="POST" style="display: flex; gap: 6px;">
+                    <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                    <select name="locale" class="form-input" style="padding: 5px 8px; font-size: 12px;" onchange="this.form.submit()">
+                        <option value="en" selected>English</option>
+                        <option value="bn" >বাংলা</option>
+                    </select>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Right Content Area -->
+    <section style="display: flex; flex-direction: column; gap: 32px;">
+        <!-- Profile Action Alerts -->
+                        
+        <!-- Cryptographic Ballot Receipts Display (shown after voting) -->
+        
+        <!-- Edit Profile Section (Toggled) -->
+        <div id="edit-profile-card" style="display: none; background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 12px; padding: 28px; transition: all 0.3s ease;">
+            <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                <svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"/></svg> Edit Profile Details
+            </h3>
+            
+            <form action="../index.html" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="full_name" class="form-label">Full Name</label>
+                        <input type="text" name="full_name" id="full_name" class="form-input" required value="MD. MOHIT JAHAN SHUVO">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input type="email" name="email" id="email" class="form-input" required value="mohit.shuvo@demo.uemp.edu">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="phone" class="form-label">Phone Number</label>
+                        <input type="text" name="phone" id="phone" class="form-input" value="+8801700000000">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="photo" class="form-label">Profile Avatar (Max 2MB)</label>
+                        <input type="file" name="photo" id="photo" class="form-input" accept="image/png, image/jpeg">
+                    </div>
+                </div>
+                
+                <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                    <button type="button" id="cancel-edit-profile-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Voting History & Logs -->
+                <!-- My Candidacy Applications Tracker -->
+        <div class="surface-card">
+            <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin: 0 0 16px; display: flex; align-items: center; gap: 8px;">
+                <svg class="uemp-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> My Candidacy Applications
+            </h3>
+                            <div style="display: flex; flex-direction: column; gap: 12px;">
+                                            <div class="surface-subtle" style="padding: 14px 16px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <div>
+                                    <strong style="color: var(--text-primary); font-size: 14px;">President</strong>
+                                    <span style="display: block; font-size: 12px; color: var(--text-muted);">GUCC Executive Committee Election 2026</span>
+                                </div>
+                                <span style="padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: var(--bg-surface); border: 1px solid var(--border-color); color: #10B981;">
+                                    approved                                </span>
+                            </div>
+                                                                                </div>
+                                    </div>
+                    </div>
+
+        <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 12px; padding: 28px;">
+            <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 11l3 3L22 4"></path>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
+                My Voting Records
+            </h3>
+            
+                            <div style="display: flex; flex-direction: column; gap: 12px;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px;">
+                            <div>
+                                <span style="font-weight: 600; font-size: 14px; display: block;">GUB Debating Society Annual Poll 2026</span>
+                                <span style="font-size: 11px; color: var(--text-muted);">Decoupled Anonymous Receipt Verified</span>
+                            </div>
+                            <span style="font-size: 12px; color: var(--text-secondary);">Nov 12, 2026 06:00 AM</span>
+                        </div>
+                                    </div>
+                    </div>
+        
+        <!-- Notifications Inbox -->
+                <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 12px; padding: 28px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+                <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px;">
+                    <span style="color:#3B82F6;display:inline-flex;align-items:center;"><svg class="uemp-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
+                    Notifications Inbox
+                </h3>
+                                    <form action="../index.html" method="POST" style="margin: 0;">
+                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                        <button type="submit" style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: rgb(var(--color-secondary-rgb)); background: rgba(var(--color-secondary-rgb), 0.08); cursor: pointer; border: 1px solid rgba(var(--color-secondary-rgb), 0.35); padding: 6px 10px; border-radius: 6px; transition: background 0.2s;">Mark All as Read</button>
+                    </form>
+                            </div>
+            
+                            <div style="display: flex; flex-direction: column; gap: 12px;">
+                                            <div style="padding: 16px; background: rgba(var(--color-secondary-rgb), 0.05); border: 1px solid rgba(var(--color-secondary-rgb), 0.2); border-radius: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
+                            <div style="flex-grow: 1;">
+                                <strong style="color: var(--text-primary); display: block; font-size: 14px; margin-bottom: 4px;">GUCC Voting Open</strong>
+                                <p style="color: var(--text-secondary); font-size: 13px; margin: 0 0 8px 0; line-height: 1.4;">Your ballot is ready in Voting Booth.</p>
+                                <span style="font-size: 11px; color: var(--text-muted);">Dec 28, 2026 - 03:00 PM</span>
+                            </div>
+                                                            <form action="../index.html" method="POST" style="margin: 0;">
+                                    <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                    <input type="hidden" name="id" value="1">
+                                    <button type="submit" style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: rgb(var(--color-secondary-rgb)); background: none; cursor: pointer; border: 1px solid rgba(var(--color-secondary-rgb), 0.3); padding: 4px 8px; border-radius: 4px; transition: background 0.2s;">Dismiss</button>
+                                </form>
+                                                    </div>
+                                    </div>
+                    </div>
+
+        <!-- Announcements Board -->
+        <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 12px; padding: 28px;">
+            <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                <span style="color:#3B82F6;display:inline-flex;align-items:center;"><svg class="uemp-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
+                University Announcement Board
+            </h3>
+            
+                            <div style="display: flex; flex-direction: column; gap: 16px;">
+                                            <div style="padding: 16px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); border-radius: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <span style="font-size: 9px; font-weight: 700; text-transform: uppercase; border: 1px solid currentColor; border-radius: 4px; padding: 2px 6px;
+                                    background: rgba(37, 99, 235, 0.1); color: rgb(37, 99, 235);                                ">
+                                    election                                </span>
+                                <span style="font-size: 11px; color: var(--text-muted);">Dec 28, 2026</span>
+                            </div>
+                            <strong style="color: var(--text-primary); display: block; font-size: 15px; margin-bottom: 6px;">GUCC Executive Committee Voting Window Is Now Open</strong>
+                            <p style="color: var(--text-secondary); font-size: 13px; margin: 0; line-height: 1.5; white-space: pre-line;">All verified GUB students may cast one atomic ballot per position before January 5, 2027.</p>
+                        </div>
+                                            <div style="padding: 16px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); border-radius: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <span style="font-size: 9px; font-weight: 700; text-transform: uppercase; border: 1px solid currentColor; border-radius: 4px; padding: 2px 6px;
+                                    background: rgba(16, 185, 129, 0.1); color: rgb(16, 185, 129);                                ">
+                                    result                                </span>
+                                <span style="font-size: 11px; color: var(--text-muted);">Dec 30, 2026</span>
+                            </div>
+                            <strong style="color: var(--text-primary); display: block; font-size: 15px; margin-bottom: 6px;">Certified Results Published — GUB Debating Society</strong>
+                            <p style="color: var(--text-secondary); font-size: 13px; margin: 0; line-height: 1.5; white-space: pre-line;">Live SQL integrity audit passed 5/5 checks and the canonical Merkle root is published in the Audit Registry.</p>
+                        </div>
+                                    </div>
+                    </div>
+
+        <!-- Activity History -->
+        <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 12px; padding: 28px;">
+            <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                Recent Activity History
+            </h3>
+            
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; font-size: 13px;">
+                        <span>Merkle Root Published</span>
+                        <div style="text-align: right;">
+                            <span style="font-size: 11px; color: var(--text-muted); display: block;">IP: 198.51.100.14</span>
+                            <span style="font-size: 11px; color: var(--text-muted);">Dec 30, 2026 05:42 PM</span>
+                        </div>
+                    </div>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; font-size: 13px;">
+                        <span>Election Certified</span>
+                        <div style="text-align: right;">
+                            <span style="font-size: 11px; color: var(--text-muted); display: block;">IP: 203.0.113.42</span>
+                            <span style="font-size: 11px; color: var(--text-muted);">Dec 30, 2026 05:38 PM</span>
+                        </div>
+                    </div>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; font-size: 13px;">
+                        <span>Mail Config Updated</span>
+                        <div style="text-align: right;">
+                            <span style="font-size: 11px; color: var(--text-muted); display: block;">IP: 198.51.100.14</span>
+                            <span style="font-size: 11px; color: var(--text-muted);">Dec 30, 2026 12:35 PM</span>
+                        </div>
+                    </div>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; font-size: 13px;">
+                        <span>Mfa Enabled</span>
+                        <div style="text-align: right;">
+                            <span style="font-size: 11px; color: var(--text-muted); display: block;">IP: 198.51.100.14</span>
+                            <span style="font-size: 11px; color: var(--text-muted);">Dec 30, 2026 11:10 AM</span>
+                        </div>
+                    </div>
+                            </div>
+        </div>
+
+        <!-- Password Change Form -->
+        <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 12px; padding: 28px;">
+            <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                Change Account Password
+            </h3>
+            
+            <form action="../index.html" method="POST">
+                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="current_password" class="form-label">Current Password</label>
+                        <div class="password-input-container">
+                            <input type="password" name="current_password" id="current_password" class="form-input" required placeholder="••••••••">
+                            <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">Show</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="new_password" class="form-label">New Password</label>
+                        <div class="password-input-container">
+                            <input type="password" name="new_password" id="new_password" class="form-input" required placeholder="••••••••">
+                            <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">Show</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="confirm_password" class="form-label">Confirm Password</label>
+                        <div class="password-input-container">
+                            <input type="password" name="confirm_password" id="confirm_password" class="form-input" required placeholder="••••••••">
+                            <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">Show</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="display: flex; justify-content: flex-end;">
+                    <button type="submit" class="btn btn-primary">Update Password</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Two-Factor Authentication (TOTP MFA) -->
+        <div id="mfa-section" class="surface-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin: 0; display:flex; align-items:center; gap:8px;">
+                    <svg class="uemp-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Two-Factor Authentication (TOTP)
+                </h3>
+                                    <span style="font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px; background:var(--bg-subtle); color:var(--text-muted); border:1px solid var(--border-color);">NOT ENABLED</span>
+                            </div>
+            <p style="font-size:13px; color:var(--text-secondary); margin:0 0 14px;">Protect your account with a 6-digit code from any RFC 6238 authenticator app (Google Authenticator, Authy, 1Password, Microsoft Authenticator).</p>
+
+            
+                            <form action="../index.html" method="POST">
+                    <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                    <button type="submit" class="btn btn-secondary" style="font-size:13px; padding:9px 16px; display:inline-flex; align-items:center; gap:7px;">
+                        <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg> Set Up Authenticator App
+                    </button>
+                </form>
+                    </div>
+
+        <!-- Privacy & Data-Subject Rights -->
+        <div class="surface-card">
+            <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin: 0 0 8px; display:flex; align-items:center; gap:8px;"><svg class="uemp-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Privacy &amp; Your Data</h3>
+            <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 16px;">Download a JSON copy of your non-secret account profile, applications, notifications, and participation dates (never includes vote choices or passwords).</p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 16px;">
+                <a href="../index.html" class="btn btn-secondary">⬇ Download My Data (JSON)</a>
+            </div>
+            <details style="font-size: 13px;">
+                <summary style="cursor: pointer; color: #EF4444; font-weight: 600;">Request account deactivation</summary>
+                <form action="../index.html" method="POST" style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px;" data-confirm="Submit an account deactivation request to your university admin?" data-confirm-title="Request Deactivation" data-confirm-type="danger">
+                    <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                    <textarea name="reason" class="form-input" rows="2" maxlength="500" placeholder="Optional reason for deactivation..."></textarea>
+                    <div><button type="submit" class="btn btn-danger" style="font-size: 13px; padding: 7px 14px;">Submit Deactivation Request</button></div>
+                </form>
+            </details>
+        </div>
+    </section>
+</div>
+
+<script>
+window.runWhenReady(() => {
+    const toggleBtn = document.getElementById('toggle-edit-profile-btn');
+    const cancelBtn = document.getElementById('cancel-edit-profile-btn');
+    const editCard = document.getElementById('edit-profile-card');
+
+    if (toggleBtn && editCard) {
+        toggleBtn.addEventListener('click', () => {
+            if (editCard.style.display === 'none') {
+                editCard.style.display = 'block';
+                editCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                editCard.style.display = 'none';
+            }
+        });
+    }
+
+    if (cancelBtn && editCard) {
+        cancelBtn.addEventListener('click', () => {
+            editCard.style.display = 'none';
+        });
+    }
+
+    document.querySelectorAll('.js-copy-receipt').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const token = btn.dataset.token || '';
+            if (navigator.clipboard && token) {
+                navigator.clipboard.writeText(token).then(() => {
+                    btn.textContent = 'Copied!';
+                });
+            }
+        });
+    });
+});
+</script>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="../assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/auth-login.html">Student Portal</a>
+                        <a href="../pages/auth-register.html">Student Registration</a>
+                        <a href="../pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="../pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="../pages/pages-security.html">Security Architecture</a>
+                        <a href="../pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="../pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="../assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = "..\/";</script><script src="../demo/prototype-bridge.js"></script>
+</body>
+</html>

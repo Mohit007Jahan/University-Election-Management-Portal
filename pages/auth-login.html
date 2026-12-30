@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="apple-touch-icon" href="../assets/images/logo_192.png">
+    <link rel="manifest" href="../Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/ux-polish.css">
+    
+                        <link rel="stylesheet" href="../assets/css/auth.css">
+                    
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="../demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="../index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="../assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                    <a href="../pages/auth-verify_receipt.html" class="nav-link">Verify Receipt</a>
+                    <a href="../pages/pages-audit_registry.html" class="nav-link">Audit Registry</a>
+                    <a href="../pages/pages-security.html" class="nav-link">Security</a>
+                    <a href="../pages/auth-login.html" class="nav-link is-current">Sign In</a>
+                    <a href="../pages/auth-register.html" class="nav-link register-btn">Register</a>
+                            </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <a href="../pages/auth-login.html" class="mobile-drawer-item">Login</a>
+                    <a href="../pages/auth-register.html" class="mobile-drawer-item mobile-drawer-register-btn">Register</a>
+                            </nav>
+        </div>
+    </div>
+
+            <!-- Main Container -->
+        <main id="main-content" class="app-main container">
+    
+<div class="auth-wrapper">
+    <div class="auth-split">
+        <aside class="auth-aside">
+            <div>
+                <div class="auth-aside-badge">Multi-Tenant Voting Platform</div>
+                <h2 class="auth-aside-title">Verifiable, Private Campus Elections</h2>
+                <p class="auth-aside-copy">Access your university portal to review candidates, participate in debates, cast an anonymous ballot, and audit official election results.</p>
+                <ul class="auth-trust-list">
+                    <li class="auth-trust-item"><span class="auth-trust-icon">✓</span><span>Voter identity is decoupled from stored ballot choices</span></li>
+                    <li class="auth-trust-item"><span class="auth-trust-icon">✓</span><span>Strict per-university isolation &amp; role-based access</span></li>
+                    <li class="auth-trust-item"><span class="auth-trust-icon">✓</span><span>Cryptographic receipts &amp; HMAC-signed audit trails</span></li>
+                </ul>
+            </div>
+            <div class="auth-aside-footer">
+                <span>UEMP Portal</span>
+                <a href="../pages/auth-verify_receipt.html" class="auth-link" style="font-size: 12px;">Verify a Ballot Receipt →</a>
+            </div>
+        </aside>
+
+        <div class="auth-card in-split" id="auth-card-element">
+            <div class="auth-header">
+                <h1 class="auth-title">Welcome Back</h1>
+                <p class="auth-subtitle" id="login-subtitle">Sign in to access your student voter portal</p>
+            </div>
+
+            <div class="portal-tabs" role="tablist" aria-label="Portal type">
+                <button type="button" class="portal-tab active" id="tab-student" role="tab" aria-selected="true">Student Voter</button>
+                <button type="button" class="portal-tab" id="tab-admin" role="tab" aria-selected="false">Staff &amp; Admin</button>
+            </div>
+
+                        
+            <form action="../pages/user-voting_booth.html" method="POST" id="login-form">
+                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+
+                                <div class="form-group" id="university-select-group">
+                    <label for="university_search" class="form-label">University</label>
+                    <input type="search" id="university_search" class="form-input" placeholder="Search by name or acronym (e.g. DU, BUET, GUB, NSU)..." style="margin-bottom: 6px; padding: 8px 12px; font-size: 13px;" autocomplete="off">
+                    <select name="university_id" id="university_id" class="form-input">
+                        <option value="" id="uni-default-option">Select University</option>
+                                                    <option value="1" data-slug="gub" >
+                                Green University of Bangladesh                            </option>
+                                                    <option value="2" data-slug="du" >
+                                University of Dhaka                            </option>
+                                                    <option value="3" data-slug="buet" >
+                                Bangladesh University of Engineering and Technology                            </option>
+                                                    <option value="4" data-slug="nsu" >
+                                North South University                            </option>
+                                                    <option value="5" data-slug="bracu" >
+                                BRAC University                            </option>
+                                                    <option value="6" data-slug="kuet" >
+                                Khulna University of Engineering &amp; Technology                            </option>
+                                                    <option value="7" data-slug="cuet" >
+                                Chittagong University of Engineering &amp; Technology                            </option>
+                                                    <option value="8" data-slug="ruet" >
+                                Rajshahi University of Engineering &amp; Technology                            </option>
+                                                    <option value="9" data-slug="sust" >
+                                Shahjalal University of Science and Technology                            </option>
+                                                    <option value="10" data-slug="bau" >
+                                Bangladesh Agricultural University                            </option>
+                                            </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="identifier" class="form-label" id="label-identifier">Student ID or Email</label>
+                    <input type="text" name="identifier" id="identifier" class="form-input" value="" placeholder="e.g. CSE-2201 or student@univ.edu" required autofocus autocomplete="username">
+                </div>
+
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <label for="password" class="form-label" style="margin-bottom: 0;">Password</label>
+                        <a href="../pages/auth-forgot_password.html" class="auth-link" style="font-size: 12px;">Forgot password?</a>
+                    </div>
+                    <div class="password-input-container">
+                        <input type="password" name="password" id="password" class="form-input" placeholder="••••••••" required autocomplete="current-password">
+                        <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">Show</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block" id="login-btn" style="margin-top: 6px;">Sign In</button>
+            </form>
+
+            <details style="margin-top: 16px; font-size: 12.5px; color: var(--text-muted);">
+                <summary style="cursor: pointer; font-weight: 600; color: var(--text-secondary);">Need to resend email verification?</summary>
+                <form action="../index.html" method="POST" style="display: flex; gap: 8px; margin-top: 10px;">
+                    <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                    <input type="email" name="email" class="form-input" placeholder="student@univ.edu" style="padding: 7px 10px; font-size: 12.5px;" required>
+                    <button type="submit" class="btn btn-secondary" style="padding: 7px 12px; font-size: 12px; white-space: nowrap;">Resend</button>
+                </form>
+            </details>
+
+            <div class="auth-footer-links">
+                <a href="../index.html" class="auth-link">← Home</a>
+                <span id="register-footer-text" style="color: var(--text-muted);">New student? <a href="../pages/auth-register.html" class="auth-link">Create account</a></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+window.runWhenReady(() => {
+    const tabStudent = document.getElementById('tab-student');
+    const tabAdmin = document.getElementById('tab-admin');
+    const labelIdentifier = document.getElementById('label-identifier');
+    const inputIdentifier = document.getElementById('identifier');
+    const loginSubtitle = document.getElementById('login-subtitle');
+    const registerFooterText = document.getElementById('register-footer-text');
+
+    function setPortalMode(mode) {
+        const isAdmin = mode === 'admin';
+        tabStudent.classList.toggle('active', !isAdmin);
+        tabAdmin.classList.toggle('active', isAdmin);
+        tabStudent.setAttribute('aria-selected', String(!isAdmin));
+        tabAdmin.setAttribute('aria-selected', String(isAdmin));
+        loginSubtitle.textContent = isAdmin
+            ? 'Sign in to access university administration & oversight'
+            : 'Sign in to access your student voter portal';
+        labelIdentifier.textContent = isAdmin ? 'Administrator Email Address' : 'Student ID or Email';
+        inputIdentifier.placeholder = isAdmin ? 'e.g. admin@univ.edu' : 'e.g. CSE-2201 or student@univ.edu';
+        inputIdentifier.type = isAdmin ? 'email' : 'text';
+        registerFooterText.style.display = isAdmin ? 'none' : 'inline';
+        const defaultOpt = document.getElementById('uni-default-option');
+        if (defaultOpt) {
+            defaultOpt.textContent = isAdmin ? 'All / Platform Super Admin' : 'Select University';
+        }
+    }
+
+    const portal = new URLSearchParams(window.location.search).get('portal');
+    setPortalMode(portal === 'admin' ? 'admin' : 'student');
+    tabStudent.addEventListener('click', () => setPortalMode('student'));
+    tabAdmin.addEventListener('click', () => setPortalMode('admin'));
+
+    // Live acronym-aware filter for university select (handles 184+ universities smoothly)
+    const uniSearch = document.getElementById('university_search');
+    const uniSelect = document.getElementById('university_id');
+    if (typeof window.uempBindUniversitySearch === 'function') {
+        window.uempBindUniversitySearch(uniSearch, uniSelect);
+    }
+});
+</script>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="../assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/auth-login.html">Student Portal</a>
+                        <a href="../pages/auth-register.html">Student Registration</a>
+                        <a href="../pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="../pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="../pages/pages-security.html">Security Architecture</a>
+                        <a href="../pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="../pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="../assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = "..\/";</script><script src="../demo/prototype-bridge.js"></script>
+</body>
+</html>

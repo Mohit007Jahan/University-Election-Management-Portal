@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public API v1 | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="apple-touch-icon" href="../assets/images/logo_192.png">
+    <link rel="manifest" href="../Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/ux-polish.css">
+    
+            
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="../demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="../index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="../assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                    <a href="../pages/auth-verify_receipt.html" class="nav-link">Verify Receipt</a>
+                    <a href="../pages/pages-audit_registry.html" class="nav-link">Audit Registry</a>
+                    <a href="../pages/pages-security.html" class="nav-link">Security</a>
+                    <a href="../pages/auth-login.html" class="nav-link">Sign In</a>
+                    <a href="../pages/auth-register.html" class="nav-link register-btn">Register</a>
+                            </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <a href="../pages/auth-login.html" class="mobile-drawer-item">Login</a>
+                    <a href="../pages/auth-register.html" class="mobile-drawer-item mobile-drawer-register-btn">Register</a>
+                            </nav>
+        </div>
+    </div>
+
+            <!-- Main Container -->
+        <main id="main-content" class="app-main container">
+    
+<style>
+.api-wrap { max-width: 1080px; margin: 0 auto; padding: 32px 0 48px; }
+.api-hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin-bottom: 28px; padding-bottom: 22px; border-bottom: 1px solid var(--border-color); }
+.api-title { font-family: var(--font-heading); font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0 6px; color: var(--text-primary); }
+.api-sub { color: var(--text-secondary); font-size: 14.5px; margin: 0; max-width: 640px; line-height: 1.55; }
+.api-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(59,130,246,0.12); color: #3B82F6; border: 1px solid rgba(59,130,246,0.22); text-transform: uppercase; letter-spacing: 0.05em; }
+.api-health { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--bg-surface); border: 1px solid var(--border-color); font-size: 13px; color: var(--text-secondary); }
+.api-dot { width: 8px; height: 8px; border-radius: 50%; background: #9CA3AF; display: inline-block; }
+.api-dot.ok { background: #10B981; box-shadow: 0 0 0 3px rgba(16,185,129,0.2); }
+.api-dot.err { background: #EF4444; }
+.api-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+.api-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 14px; padding: 20px 22px; box-shadow: var(--shadow-sm); }
+.api-card.is-focus { border-color: rgba(59,130,246,0.45); }
+.api-ep-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; min-width: 0; }
+.api-ep-head > div { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.api-ep-sig { display: inline-flex; align-items: center; gap: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13.5px; color: var(--text-primary); word-break: break-word; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+.api-method { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: rgba(16,185,129,0.14); color: #10B981; letter-spacing: 0.04em; flex-shrink: 0; white-space: nowrap; }
+.api-desc { font-size: 13.5px; color: var(--text-secondary); margin: 0 0 14px; line-height: 1.5; }
+.api-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.api-controls input { padding: 7px 10px; font-size: 13px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-subtle); color: var(--text-primary); min-width: 170px; }
+.api-pre { margin: 0; padding: 14px 16px; border-radius: 10px; background: rgba(2,6,23,0.72); border: 1px solid var(--border-color); color: #E2E8F0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px; line-height: 1.55; overflow-x: auto; max-height: 360px; white-space: pre; }
+html[data-theme="light"] .api-pre { background: #0F172A; color: #E2E8F0; }
+.api-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+.api-table th { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+.api-table td { padding: 12px 10px; border-bottom: 1px solid var(--border-subtle); color: var(--text-primary); }
+.api-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(59,130,246,0.12); color: #3B82F6; }
+</style>
+
+<div class="api-wrap">
+    <div class="api-hero">
+        <div>
+            <span class="api-pill"><svg class="uemp-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg> Read-Only REST API · v1</span>
+            <h1 class="api-title">UEMP Public API Explorer</h1>
+            <p class="api-sub">
+                Verifiable, read-only JSON endpoints for election metadata, certified results, and Merkle root audit anchors.
+                Send <code>Accept: application/json</code> or append <code>?format=json</code> for raw JSON responses.
+            </p>
+        </div>
+        <div class="api-health" id="api-health-pill" aria-live="polite">
+            <span class="api-dot" id="api-health-dot"></span>
+            <span id="api-health-text">Checking API health...</span>
+        </div>
+    </div>
+
+    
+    <div class="api-grid">
+        <section class="api-card">
+            <div class="api-ep-head">
+                <div class="api-ep-sig"><span class="api-method">GET</span> <span>/api/health</span></div>
+                <div style="display:flex;gap:8px;">
+                    <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:12px;" onclick="uempRunApi('/gub/api/health?format=json', 'out-health')">Try It</button>
+                    <a class="btn btn-secondary" style="padding:6px 12px;font-size:12px;" href="../pages/api-v1.html" target="_blank" rel="noopener">Raw JSON</a>
+                </div>
+            </div>
+            <p class="api-desc">Checks database connectivity and returns UTC server timestamp and health status.</p>
+            <pre class="api-pre" id="out-health" style="display:none;"></pre>
+        </section>
+
+        <section class="api-card is-focus">
+            <div class="api-ep-head">
+                <div class="api-ep-sig"><span class="api-method">GET</span> <span>/api/v1</span></div>
+                <div style="display:flex;gap:8px;">
+                    <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:12px;" onclick="uempRunApi('/gub/api/v1?format=json', 'out-v1')">Try It</button>
+                    <a class="btn btn-secondary" style="padding:6px 12px;font-size:12px;" href="../pages/api-v1.html" target="_blank" rel="noopener">Raw JSON</a>
+                </div>
+            </div>
+            <p class="api-desc">Versioned API discovery index listing all public read-only endpoints.</p>
+            <pre class="api-pre" id="out-v1" style="">{
+    &quot;api_version&quot;: &quot;v1&quot;,
+    &quot;success&quot;: true,
+    &quot;message&quot;: &quot;UEMP Public API v1&quot;,
+    &quot;data&quot;: {
+        &quot;endpoints&quot;: [
+            &quot;GET /api/health&quot;,
+            &quot;GET /api/openapi&quot;,
+            &quot;GET /api/elections?university_slug={slug}&amp;page={1..n}&quot;,
+            &quot;GET /api/results?election_id={id}&quot;,
+            &quot;GET /api/bulletin_board?election_id={id}&quot;
+        ],
+        &quot;openapi_spec&quot;: &quot;/api/openapi&quot;
+    },
+    &quot;request_id&quot;: &quot;demo-req-0001&quot;
+}</pre>
+        </section>
+
+        <section class="api-card">
+            <div class="api-ep-head">
+                <div class="api-ep-sig"><span class="api-method">GET</span> <span>/api/elections?university_slug={slug}&amp;page={n}</span></div>
+                <a class="btn btn-secondary" style="padding:6px 12px;font-size:12px;" href="../pages/api-v1.html" target="_blank" rel="noopener">Raw JSON</a>
+            </div>
+            <p class="api-desc">Lists public elections (campaign, voting, verification, published, or archived). Draft elections are excluded.</p>
+            <div class="api-controls">
+                <input type="text" id="in-slug" placeholder="university_slug (optional, e.g. gub)">
+                <input type="number" id="in-page" value="1" min="1" style="min-width:90px;width:90px;">
+                <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:12px;" onclick="uempRunElections()">Run Query</button>
+            </div>
+            <pre class="api-pre" id="out-elections" style="display:none;"></pre>
+        </section>
+
+        <section class="api-card">
+            <div class="api-ep-head">
+                <div class="api-ep-sig"><span class="api-method">GET</span> <span>/api/openapi</span></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:12px;" onclick="uempRunApi('/gub/api/openapi', 'out-openapi')">Try It</button>
+                    <button type="button" class="btn btn-secondary" style="padding:6px 12px;font-size:12px;" onclick="window.uempCopyText && window.uempCopyText('http://127.0.0.1:8000/api/openapi', 'OpenAPI URL copied')">Copy URL</button>
+                    <a class="btn btn-secondary" style="padding:6px 12px;font-size:12px;" href="../pages/api-v1.html" target="_blank" rel="noopener">Raw JSON</a>
+                </div>
+            </div>
+            <p class="api-desc">Machine-readable OpenAPI 3.1.0 specification with ETag caching (<code>304 Not Modified</code>) and read-only CORS headers.</p>
+            <pre class="api-pre" id="out-openapi" aria-live="polite" style="display:none;"></pre>
+        </section>
+
+        <section class="api-card">
+            <div class="api-ep-head">
+                <div class="api-ep-sig"><span class="api-method">GET</span> <span>/api/results?election_id={id}</span></div>
+            </div>
+            <p class="api-desc">Returns certified vote tallies strictly for elections in <code>result_publication</code> or <code>archive</code> status.</p>
+            <div class="api-controls">
+                <input type="number" id="in-res-eid" placeholder="election_id (e.g. 1)" min="1" value="1">
+                <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:12px;" onclick="uempRunApi('/gub/api/results?format=json&election_id=' + encodeURIComponent(document.getElementById('in-res-eid').value || '0'), 'out-results')">Run Query</button>
+            </div>
+            <pre class="api-pre" id="out-results" style="display:none;"></pre>
+        </section>
+
+        <section class="api-card">
+            <div class="api-ep-head">
+                <div class="api-ep-sig"><span class="api-method">GET</span> <span>/api/bulletin_board?election_id={id}</span></div>
+            </div>
+            <p class="api-desc">Returns the published Merkle root, leaf count, and HMAC signature anchoring an election's ballot registry.</p>
+            <div class="api-controls">
+                <input type="number" id="in-bb-eid" placeholder="election_id (e.g. 1)" min="1" value="1">
+                <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:12px;" onclick="uempRunApi('/gub/api/bulletin_board?format=json&election_id=' + encodeURIComponent(document.getElementById('in-bb-eid').value || '0'), 'out-bb')">Run Query</button>
+            </div>
+            <pre class="api-pre" id="out-bb" style="display:none;"></pre>
+        </section>
+    </div>
+
+    <div style="margin-top: 22px; display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted);">
+        <a href="../index.html" class="auth-link" style="display:inline-flex;align-items:center;gap:6px;"><svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> Back to Home</a>
+        <div style="display:flex;gap:16px;">
+            <a href="../pages/api-v1.html" class="auth-link">API Index</a>
+            <a href="../pages/api-v1.html" class="auth-link">Elections Registry</a>
+            <a href="../pages/auth-verify_receipt.html" class="auth-link">Verify Receipt</a>
+        </div>
+    </div>
+</div>
+
+<script>
+async function uempRunApi(endpoint, targetId) {
+    const pre = document.getElementById(targetId);
+    if (!pre) return;
+    pre.style.display = 'block';
+    pre.textContent = 'Loading...';
+    try {
+        const res = await fetch(endpoint, { headers: { 'Accept': 'application/json' } });
+        const text = await res.text();
+        try {
+            const json = JSON.parse(text);
+            pre.textContent = 'HTTP ' + res.status + '\n' + JSON.stringify(json, null, 2);
+        } catch {
+            pre.textContent = 'HTTP ' + res.status + '\n' + text;
+        }
+    } catch (e) {
+        pre.textContent = 'Request failed: ' + (e && e.message ? e.message : String(e));
+    }
+}
+
+function uempRunElections() {
+    const slug = (document.getElementById('in-slug').value || '').trim();
+    const page = Math.max(1, parseInt(document.getElementById('in-page').value || '1', 10));
+    const qs = new URLSearchParams({ format: 'json', page: String(page) });
+    if (slug) qs.set('university_slug', slug);
+    uempRunApi('/gub/api/elections?' + qs.toString(), 'out-elections');
+}
+
+window.runWhenReady(async () => {
+    const dot = document.getElementById('api-health-dot');
+    const txt = document.getElementById('api-health-text');
+    try {
+        const r = await fetch('/gub/api/health?format=json', { headers: { 'Accept': 'application/json' } });
+        const d = await r.json();
+        if (d && d.success) {
+            dot.classList.add('ok');
+            txt.textContent = 'API Healthy · ' + ((d.data && d.data.timestamp_utc) || '');
+        } else {
+            dot.classList.add('err');
+            txt.textContent = 'API Degraded';
+        }
+    } catch {
+        dot.classList.add('err');
+        txt.textContent = 'API Unreachable';
+    }
+});
+</script>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="../assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/auth-login.html">Student Portal</a>
+                        <a href="../pages/auth-register.html">Student Registration</a>
+                        <a href="../pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="../pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="../pages/pages-security.html">Security Architecture</a>
+                        <a href="../pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="../pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="../assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = "..\/";</script><script src="../demo/prototype-bridge.js"></script>
+</body>
+</html>

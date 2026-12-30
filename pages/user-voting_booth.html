@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voting Booth | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="apple-touch-icon" href="../assets/images/logo_192.png">
+    <link rel="manifest" href="../Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/ux-polish.css">
+    
+            
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="../demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="../index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="../assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                                        <a href="../pages/user-profile.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Profile 
+                                                    <span style="background: rgb(var(--color-secondary-rgb)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;">2</span>
+                                            </a>
+                    <a href="../pages/user-candidates.html" class="nav-link">Candidates</a>
+                    <a href="../pages/user-messages.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Messages
+                                                    <span style="background: rgb(var(--color-primary-rgb, 59, 130, 246)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;" aria-label="1 unread messages">1</span>
+                                            </a>
+                    <a href="../pages/user-debates.html" class="nav-link">Debates</a>
+                    
+                                            <a href="../pages/user-voting_booth.html" class="nav-link voting-booth-btn">Voting Booth</a>
+                                                </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                                    <!-- User Account Dropdown -->
+                    <div class="nav-dropdown-container user-menu">
+                        <button class="nav-dropdown-trigger user-menu-trigger">
+                                                            <div class="avatar-placeholder">M</div>
+                                                        <span class="user-name-label">MD.</span> <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>                        </button>
+                        <div class="nav-dropdown-menu user-dropdown">
+                            <div class="dropdown-header">
+                                <p class="dropdown-fullname">MD. MOHIT JAHAN SHUVO</p>
+                                <p class="dropdown-role">Student</p>
+                            </div>
+                            <hr class="dropdown-divider">
+                            <a href="../pages/user-profile.html" class="dropdown-item">My Profile</a>
+                            <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                <button type="submit" class="dropdown-item logout-link" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit;">Logout</button>
+                            </form>
+                        </div>
+                    </div>
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <div class="mobile-drawer-user-info">
+                                                    <div class="mobile-drawer-avatar-placeholder">M</div>
+                                                <div class="mobile-drawer-user-text">
+                            <p class="mobile-drawer-fullname">MD. MOHIT JAHAN SHUVO</p>
+                            <p class="mobile-drawer-role">Student</p>
+                        </div>
+                    </div>
+                    
+                    <a href="../pages/user-profile.html" class="mobile-drawer-item">My Profile</a>
+                    <a href="../pages/user-candidates.html" class="mobile-drawer-item">Candidates</a>
+                    <a href="../pages/user-messages.html" class="mobile-drawer-item">Messages</a>
+                    <a href="../pages/user-debates.html" class="mobile-drawer-item">Debates</a>
+                    
+                                            <a href="../pages/user-voting_booth.html" class="mobile-drawer-item mobile-drawer-voting-btn">Voting Booth</a>
+                                        
+                    <hr class="mobile-drawer-divider">
+                    <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                        <button type="submit" class="mobile-drawer-item mobile-drawer-logout" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit; text-align: left;">Logout</button>
+                    </form>
+                            </nav>
+        </div>
+    </div>
+
+            <!-- Main Container -->
+        <main id="main-content" class="app-main container">
+    
+<div style="max-width: 900px; margin: 0 auto; padding: 20px 0;">
+    <div style="margin-bottom: 32px; text-align: center;">
+        <h1 style="font-family: var(--font-heading); font-size: 32px; font-weight: 800; margin-bottom: 8px; background: linear-gradient(135deg, var(--text-primary), var(--text-secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Digital Voting Booth</h1>
+        <p style="color: var(--text-secondary); font-size: 15px;">Cast your anonymous, cryptographically verified ballot securely.</p>
+    </div>
+
+    <!-- Alerts -->
+    
+    
+                                    <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 16px; padding: 32px; margin-bottom: 32px; box-shadow: var(--shadow-md);">
+                
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); padding-bottom: 20px;">
+                    <div>
+                        <span style="font-size: 11px; font-weight: 700; color: rgb(var(--color-success-rgb)); text-transform: uppercase; border: 1px solid rgb(var(--color-success-rgb)); padding: 4px 10px; border-radius: 20px; display: inline-block; margin-bottom: 8px;">Active</span>
+                        <h2 style="font-family: var(--font-heading); font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 0;">GUCC Executive Committee Election 2026</h2>
+                        <p style="color: var(--text-secondary); font-size: 14px; margin-top: 6px;">Annual Green University Computer Club executive committee election conducted securely on UEMP.</p>
+                    </div>
+                    <div style="text-align: right; font-size: 13px;">
+                        <span style="color: var(--text-muted); display: block;">Student ID Reference:</span>
+                        <strong style="color: var(--text-primary);">211002099</strong>
+                    </div>
+                </div>
+
+                <!-- Security warning notices -->
+                <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.15); border-radius: 10px; padding: 18px; margin-bottom: 32px; display: flex; gap: 14px; align-items: flex-start;">
+                    <span style="color:#F59E0B;display:inline-flex;align-items:center;"><svg class="uemp-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+                    <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.5;">
+                        <strong style="color: var(--text-primary); display: block; margin-bottom: 2px;">Zero-Knowledge Cryptographic Privacy</strong>
+                        Your vote choice is decoupled from your Student ID in the database using dual-table isolation. Once cast, your choice cannot be linked back to you, and you will receive a secure receipt token to verify your ballot.
+                    </div>
+                </div>
+
+                <form action="../pages/auth-verify_receipt.html" method="POST" class="js-ballot-form" data-election-title="GUCC Executive Committee Election 2026">
+                    <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                    <input type="hidden" name="election_id" value="1">
+
+                    <div style="display: flex; flex-direction: column; gap: 32px;">
+                                                    <div class="js-position-block" data-position-name="President" data-min="1" data-max="1" style="border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; background: var(--bg-subtle);">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px dashed var(--border-color); padding-bottom: 10px;">
+                                    <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0;">President</h3>
+                                                                            <span style="font-size: 12px; color: var(--text-muted);">
+                                            Select 1 candidate                                        </span>
+                                                                    </div>
+
+                                                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                                                                    <label class="candidate-vote-card" style="position: relative; display: block; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; cursor: pointer; transition: transform var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);">
+                                                <input type="radio" name="votes[101]" value="1" data-cand-name="MD. MOHIT JAHAN SHUVO" required style="position: absolute; top: 20px; right: 20px; width: 18px; height: 18px; accent-color: rgb(var(--color-secondary-rgb));">
+                                                
+                                                <div style="padding-right: 32px; display: flex; gap: 16px; align-items: flex-start;">
+                                                                                                            <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 2px solid var(--border-color);">
+                                                            M                                                        </div>
+                                                                                                        <div>
+                                                        <h4 style="font-weight: 700; font-size: 15px; margin: 0 0 4px 0; color: var(--text-primary);">MD. MOHIT JAHAN SHUVO</h4>
+                                                        <span style="font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Dept: CSE | Batch: 211</span>
+                                                        <p style="font-size: 12px; color: var(--text-secondary); margin: 8px 0 0 0; font-style: italic; line-height: 1.4;">"Build open campus coding labs, transparent club budgets, monthly engineering mentorship, and audited election integrity."</p>
+                                                    </div>
+                                                </div>
+                                            </label>
+                                                                                    <label class="candidate-vote-card" style="position: relative; display: block; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; cursor: pointer; transition: transform var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);">
+                                                <input type="radio" name="votes[101]" value="2" data-cand-name="Md. Rakibul Islam" required style="position: absolute; top: 20px; right: 20px; width: 18px; height: 18px; accent-color: rgb(var(--color-secondary-rgb));">
+                                                
+                                                <div style="padding-right: 32px; display: flex; gap: 16px; align-items: flex-start;">
+                                                                                                            <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 2px solid var(--border-color);">
+                                                            M                                                        </div>
+                                                                                                        <div>
+                                                        <h4 style="font-weight: 700; font-size: 15px; margin: 0 0 4px 0; color: var(--text-primary);">Md. Rakibul Islam</h4>
+                                                        <span style="font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Dept: CSE | Batch: 211</span>
+                                                        <p style="font-size: 12px; color: var(--text-secondary); margin: 8px 0 0 0; font-style: italic; line-height: 1.4;">"Expand hardware &amp; AI study circles and strengthen alumni career referrals across all batches."</p>
+                                                    </div>
+                                                </div>
+                                            </label>
+                                                                            </div>
+                                    <p class="js-pos-error" style="display: none; color: rgb(239, 68, 68); font-size: 12px; margin: 12px 0 0 0;"></p>
+                                                            </div>
+                                                    <div class="js-position-block" data-position-name="General Secretary" data-min="1" data-max="1" style="border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; background: var(--bg-subtle);">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px dashed var(--border-color); padding-bottom: 10px;">
+                                    <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0;">General Secretary</h3>
+                                                                            <span style="font-size: 12px; color: var(--text-muted);">
+                                            Select 1 candidate                                        </span>
+                                                                    </div>
+
+                                                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                                                                    <label class="candidate-vote-card" style="position: relative; display: block; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; cursor: pointer; transition: transform var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);">
+                                                <input type="radio" name="votes[102]" value="3" data-cand-name="Farhana Akter" required style="position: absolute; top: 20px; right: 20px; width: 18px; height: 18px; accent-color: rgb(var(--color-secondary-rgb));">
+                                                
+                                                <div style="padding-right: 32px; display: flex; gap: 16px; align-items: flex-start;">
+                                                                                                            <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 2px solid var(--border-color);">
+                                                            F                                                        </div>
+                                                                                                        <div>
+                                                        <h4 style="font-weight: 700; font-size: 15px; margin: 0 0 4px 0; color: var(--text-primary);">Farhana Akter</h4>
+                                                        <span style="font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Dept: CSE | Batch: 221</span>
+                                                        <p style="font-size: 12px; color: var(--text-secondary); margin: 8px 0 0 0; font-style: italic; line-height: 1.4;">"Publish bilingual (EN/BN) meeting minutes within 24 hours and streamline event scheduling."</p>
+                                                    </div>
+                                                </div>
+                                            </label>
+                                                                                    <label class="candidate-vote-card" style="position: relative; display: block; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; cursor: pointer; transition: transform var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);">
+                                                <input type="radio" name="votes[102]" value="4" data-cand-name="Tanvir Ahmed" required style="position: absolute; top: 20px; right: 20px; width: 18px; height: 18px; accent-color: rgb(var(--color-secondary-rgb));">
+                                                
+                                                <div style="padding-right: 32px; display: flex; gap: 16px; align-items: flex-start;">
+                                                                                                            <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 2px solid var(--border-color);">
+                                                            T                                                        </div>
+                                                                                                        <div>
+                                                        <h4 style="font-weight: 700; font-size: 15px; margin: 0 0 4px 0; color: var(--text-primary);">Tanvir Ahmed</h4>
+                                                        <span style="font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Dept: EEE | Batch: 221</span>
+                                                        <p style="font-size: 12px; color: var(--text-secondary); margin: 8px 0 0 0; font-style: italic; line-height: 1.4;">"Stronger inter-faculty collaboration between CSE, EEE, and Business societies."</p>
+                                                    </div>
+                                                </div>
+                                            </label>
+                                                                            </div>
+                                    <p class="js-pos-error" style="display: none; color: rgb(239, 68, 68); font-size: 12px; margin: 12px 0 0 0;"></p>
+                                                            </div>
+                                                    <div class="js-position-block" data-position-name="Treasurer" data-min="1" data-max="1" style="border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; background: var(--bg-subtle);">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px dashed var(--border-color); padding-bottom: 10px;">
+                                    <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0;">Treasurer</h3>
+                                                                            <span style="font-size: 12px; color: var(--text-muted);">
+                                            Select 1 candidate                                        </span>
+                                                                    </div>
+
+                                                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                                                                    <label class="candidate-vote-card" style="position: relative; display: block; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; cursor: pointer; transition: transform var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);">
+                                                <input type="radio" name="votes[103]" value="5" data-cand-name="Nusrat Jahan" required style="position: absolute; top: 20px; right: 20px; width: 18px; height: 18px; accent-color: rgb(var(--color-secondary-rgb));">
+                                                
+                                                <div style="padding-right: 32px; display: flex; gap: 16px; align-items: flex-start;">
+                                                                                                            <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 2px solid var(--border-color);">
+                                                            N                                                        </div>
+                                                                                                        <div>
+                                                        <h4 style="font-weight: 700; font-size: 15px; margin: 0 0 4px 0; color: var(--text-primary);">Nusrat Jahan</h4>
+                                                        <span style="font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Dept: BBA | Batch: 231</span>
+                                                        <p style="font-size: 12px; color: var(--text-secondary); margin: 8px 0 0 0; font-style: italic; line-height: 1.4;">"Dual-approval disbursements and quarterly public PDF financial statements."</p>
+                                                    </div>
+                                                </div>
+                                            </label>
+                                                                                    <label class="candidate-vote-card" style="position: relative; display: block; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; cursor: pointer; transition: transform var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);">
+                                                <input type="radio" name="votes[103]" value="6" data-cand-name="Mehedi Hasan" required style="position: absolute; top: 20px; right: 20px; width: 18px; height: 18px; accent-color: rgb(var(--color-secondary-rgb));">
+                                                
+                                                <div style="padding-right: 32px; display: flex; gap: 16px; align-items: flex-start;">
+                                                                                                            <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 2px solid var(--border-color);">
+                                                            M                                                        </div>
+                                                                                                        <div>
+                                                        <h4 style="font-weight: 700; font-size: 15px; margin: 0 0 4px 0; color: var(--text-primary);">Mehedi Hasan</h4>
+                                                        <span style="font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Dept: CSE | Batch: 231</span>
+                                                        <p style="font-size: 12px; color: var(--text-secondary); margin: 8px 0 0 0; font-style: italic; line-height: 1.4;">"Reserve 25% of annual budget for freshman open-source project micro-grants."</p>
+                                                    </div>
+                                                </div>
+                                            </label>
+                                                                            </div>
+                                    <p class="js-pos-error" style="display: none; color: rgb(239, 68, 68); font-size: 12px; margin: 12px 0 0 0;"></p>
+                                                            </div>
+                                            </div>
+
+                                            <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 10px; padding: 14px 18px; margin-top: 24px; font-size: 13px; color: var(--text-secondary);">
+                            <strong style="color: rgb(239, 68, 68);">Irreversible Action:</strong> Once you submit your ballot, your choices cannot be viewed, edited, or withdrawn.
+                        </div>
+                        <div style="display: flex; justify-content: center; margin-top: 24px;">
+                            <button type="button" class="btn btn-primary js-review-ballot" style="padding: 12px 36px; font-size: 15px;">Review & Confirm Ballot</button>
+                        </div>
+                                    </form>
+            </div>
+            </div>
+
+<!-- Ballot Review & Confirmation Modal -->
+<div id="ballot-review-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
+    <div style="background: var(--bg-surface-opaque, #111827); border: 1px solid var(--border-color); border-radius: 16px; max-width: 560px; width: 100%; padding: 28px; box-shadow: var(--shadow-lg);">
+        <h3 style="font-family: var(--font-heading); font-size: 20px; font-weight: 800; margin: 0 0 8px 0; color: var(--text-primary);">Review Your Ballot</h3>
+        <p id="review-election-title" style="font-size: 13px; color: var(--text-muted); margin: 0 0 18px 0;"></p>
+        <div id="review-selections-list" style="display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow-y: auto; margin-bottom: 18px;"></div>
+        <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 12px; font-size: 12px; color: rgb(252, 165, 165); margin-bottom: 20px;">
+            Your ballot is permanent and cannot be changed or undone once cast.
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 12px;">
+            <button type="button" id="review-cancel-btn" class="btn" style="background: rgba(255,255,255,0.08); color: var(--text-primary); border: 1px solid var(--border-color);">Go Back</button>
+            <button type="button" id="review-confirm-btn" class="btn btn-primary" style="background: #10B981; border-color: #10B981;">Cast Final Ballot</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let pendingBallotForm = null;
+
+function syncCardStyles(container) {
+    container.querySelectorAll('.candidate-vote-card').forEach(card => {
+        const input = card.querySelector('input[type="radio"], input[type="checkbox"]');
+        if (!input) return;
+        if (input.checked) {
+            card.style.borderColor = 'rgb(var(--color-secondary-rgb))';
+            card.style.background = 'rgba(var(--color-secondary-rgb), 0.08)';
+        } else {
+            card.style.borderColor = 'var(--border-color)';
+            card.style.background = 'rgba(255,255,255,0.02)';
+        }
+    });
+}
+
+document.querySelectorAll('.js-position-block').forEach(block => {
+    const maxVotes = parseInt(block.dataset.max || '1', 10);
+    const errEl = block.querySelector('.js-pos-error');
+    block.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(input => {
+        input.addEventListener('change', function() {
+            if (this.type === 'checkbox') {
+                const checked = block.querySelectorAll('input[type="checkbox"]:checked');
+                if (checked.length > maxVotes) {
+                    this.checked = false;
+                    if (errEl) {
+                        errEl.textContent = `You may select at most ${maxVotes} candidate(s) for this position.`;
+                        errEl.style.display = 'block';
+                    }
+                } else if (errEl) {
+                    errEl.style.display = 'none';
+                }
+            }
+            syncCardStyles(block);
+        });
+    });
+});
+
+document.querySelectorAll('.js-review-ballot').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const form = btn.closest('.js-ballot-form');
+        if (!form) return;
+
+        let valid = true;
+        const list = document.getElementById('review-selections-list');
+        list.textContent = '';
+
+        form.querySelectorAll('.js-position-block').forEach(block => {
+            const inputs = block.querySelectorAll('input[type="radio"], input[type="checkbox"]');
+            if (inputs.length === 0) return;
+
+            const minVotes = parseInt(block.dataset.min || '0', 10);
+            const maxVotes = parseInt(block.dataset.max || '1', 10);
+            const checked = Array.from(block.querySelectorAll('input:checked'));
+            const errEl = block.querySelector('.js-pos-error');
+
+            if (checked.length < minVotes || checked.length > maxVotes) {
+                valid = false;
+                if (errEl) {
+                    errEl.textContent = minVotes === maxVotes
+                        ? `Please select exactly ${minVotes} candidate(s).`
+                        : `Please select between ${minVotes} and ${maxVotes} candidate(s).`;
+                    errEl.style.display = 'block';
+                }
+                return;
+            }
+            if (errEl) errEl.style.display = 'none';
+
+            const row = document.createElement('div');
+            row.style.cssText = 'padding:10px 14px;border:1px solid var(--border-color);border-radius:8px;background:rgba(255,255,255,0.02);';
+            const posTitle = document.createElement('div');
+            posTitle.style.cssText = 'font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:700;';
+            posTitle.textContent = block.dataset.positionName || 'Position';
+            const choiceText = document.createElement('div');
+            choiceText.style.cssText = 'font-size:14px;color:var(--text-primary);font-weight:600;margin-top:4px;';
+            choiceText.textContent = checked.length > 0
+                ? checked.map(c => c.dataset.candName || 'Candidate').join(', ')
+                : 'Abstained';
+            row.appendChild(posTitle);
+            row.appendChild(choiceText);
+            list.appendChild(row);
+        });
+
+        if (!valid) return;
+
+        pendingBallotForm = form;
+        document.getElementById('review-election-title').textContent = form.dataset.electionTitle || '';
+        document.getElementById('ballot-review-modal').style.display = 'flex';
+    });
+});
+
+document.getElementById('review-cancel-btn').addEventListener('click', () => {
+    document.getElementById('ballot-review-modal').style.display = 'none';
+    pendingBallotForm = null;
+});
+
+document.getElementById('review-confirm-btn').addEventListener('click', () => {
+    if (pendingBallotForm) {
+        pendingBallotForm.submit();
+    }
+});
+</script>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="../assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/auth-login.html">Student Portal</a>
+                        <a href="../pages/auth-register.html">Student Registration</a>
+                        <a href="../pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="../pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="../pages/pages-security.html">Security Architecture</a>
+                        <a href="../pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="../pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="../assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = "..\/";</script><script src="../demo/prototype-bridge.js"></script>
+</body>
+</html>

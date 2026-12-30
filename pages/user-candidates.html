@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidates | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="apple-touch-icon" href="../assets/images/logo_192.png">
+    <link rel="manifest" href="../Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/ux-polish.css">
+    
+            
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="../demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="../index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="../assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                                        <a href="../pages/user-profile.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Profile 
+                                                    <span style="background: rgb(var(--color-secondary-rgb)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;">2</span>
+                                            </a>
+                    <a href="../pages/user-candidates.html" class="nav-link is-current">Candidates</a>
+                    <a href="../pages/user-messages.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Messages
+                                                    <span style="background: rgb(var(--color-primary-rgb, 59, 130, 246)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;" aria-label="1 unread messages">1</span>
+                                            </a>
+                    <a href="../pages/user-debates.html" class="nav-link">Debates</a>
+                    
+                                            <a href="../pages/user-voting_booth.html" class="nav-link voting-booth-btn">Voting Booth</a>
+                                                </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                                    <!-- User Account Dropdown -->
+                    <div class="nav-dropdown-container user-menu">
+                        <button class="nav-dropdown-trigger user-menu-trigger">
+                                                            <div class="avatar-placeholder">M</div>
+                                                        <span class="user-name-label">MD.</span> <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>                        </button>
+                        <div class="nav-dropdown-menu user-dropdown">
+                            <div class="dropdown-header">
+                                <p class="dropdown-fullname">MD. MOHIT JAHAN SHUVO</p>
+                                <p class="dropdown-role">Student</p>
+                            </div>
+                            <hr class="dropdown-divider">
+                            <a href="../pages/user-profile.html" class="dropdown-item">My Profile</a>
+                            <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                <button type="submit" class="dropdown-item logout-link" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit;">Logout</button>
+                            </form>
+                        </div>
+                    </div>
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <div class="mobile-drawer-user-info">
+                                                    <div class="mobile-drawer-avatar-placeholder">M</div>
+                                                <div class="mobile-drawer-user-text">
+                            <p class="mobile-drawer-fullname">MD. MOHIT JAHAN SHUVO</p>
+                            <p class="mobile-drawer-role">Student</p>
+                        </div>
+                    </div>
+                    
+                    <a href="../pages/user-profile.html" class="mobile-drawer-item">My Profile</a>
+                    <a href="../pages/user-candidates.html" class="mobile-drawer-item">Candidates</a>
+                    <a href="../pages/user-messages.html" class="mobile-drawer-item">Messages</a>
+                    <a href="../pages/user-debates.html" class="mobile-drawer-item">Debates</a>
+                    
+                                            <a href="../pages/user-voting_booth.html" class="mobile-drawer-item mobile-drawer-voting-btn">Voting Booth</a>
+                                        
+                    <hr class="mobile-drawer-divider">
+                    <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                        <button type="submit" class="mobile-drawer-item mobile-drawer-logout" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit; text-align: left;">Logout</button>
+                    </form>
+                            </nav>
+        </div>
+    </div>
+
+            <!-- Main Container -->
+        <main id="main-content" class="app-main container">
+    
+<div style="max-width: 1000px; margin: 0 auto; padding: 20px 0;">
+    <div style="margin-bottom: 32px; text-align: center;">
+        <h1 style="font-family: var(--font-heading); font-size: 32px; font-weight: 800; margin-bottom: 8px; background: linear-gradient(135deg, var(--text-primary), var(--text-secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Candidates Registry</h1>
+        <p style="color: var(--text-secondary); font-size: 15px;">Discover the manifesto, experience, and vision of election nominees.</p>
+    </div>
+
+    <!-- Selection & Filter Bar -->
+    <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-bottom: 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; box-shadow: var(--shadow-sm);">
+        <form action="../pages/user-candidates.html" method="GET" style="display: flex; align-items: center; gap: 12px;">
+            <label for="election_id" style="font-size: 14px; font-weight: 600; color: var(--text-secondary);">Select Election:</label>
+            <select name="election_id" id="election_id" onchange="this.form.submit()" class="form-input" style="width: auto; padding: 8px 14px; font-size: 13.5px; cursor: pointer;">
+                                    <option value="1" selected>
+                        GUCC Executive Committee Election 2026 (Voting Period)
+                    </option>
+                                    <option value="2" >
+                        GUB Debating Society Annual Poll 2026 (Result Publication)
+                    </option>
+                                    <option value="3" >
+                        CSE Department Seminar Representative (Candidate Application)
+                    </option>
+                            </select>
+        </form>
+
+        <form action="../pages/user-candidates.html" method="GET" style="display: flex; gap: 8px; flex-grow: 1; max-width: 460px;">
+            <input type="hidden" name="election_id" value="1">
+            <input type="search" name="search" id="candidate-search" class="form-input" value="" placeholder="Search all candidates by name, position, or dept..." aria-label="Search candidates" style="padding: 8px 14px; font-size: 13.5px; flex: 1;">
+            <button type="submit" class="btn btn-primary" style="padding: 8px 14px; font-size: 13px; white-space: nowrap;">Search</button>
+                    </form>
+    </div>
+
+            <!-- Candidates Grid Grouped by Position -->
+        
+                    <div class="position-group" style="margin-bottom: 40px;">
+                <h3 style="font-family: var(--font-heading); font-size: 20px; font-weight: 700; border-left: 4px solid rgb(var(--color-secondary-rgb)); padding-left: 12px; margin-bottom: 20px; color: var(--text-primary);">President</h3>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px;">
+                                            <div class="candidate-card" data-name="md. mohit jahan shuvo" data-dept="cse" data-pos="president" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s; position: relative;">
+                            
+                            <!-- Compare Checkbox at Top-Right -->
+                                                        <div style="position: absolute; top: 12px; right: 12px; z-index: 10; background: rgba(0,0,0,0.5); padding: 6px 10px; border-radius: 8px; display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" class="compare-checkbox" id="comp-chk-1" data-id="1" data-cand="{&quot;id&quot;:1,&quot;user_id&quot;:1,&quot;election_id&quot;:1,&quot;election_title&quot;:&quot;GUCC Executive Committee Election 2026&quot;,&quot;position_id&quot;:101,&quot;position_name&quot;:&quot;President&quot;,&quot;full_name&quot;:&quot;MD. MOHIT JAHAN SHUVO&quot;,&quot;student_id&quot;:&quot;211002099&quot;,&quot;dept_name&quot;:&quot;CSE&quot;,&quot;department_name&quot;:&quot;Computer Science \u0026 Engineering (CSE)&quot;,&quot;batch_name&quot;:&quot;211&quot;,&quot;photo&quot;:&quot;&quot;,&quot;banner&quot;:&quot;&quot;,&quot;votes_count&quot;:542,&quot;disqualified&quot;:false,&quot;manifesto&quot;:&quot;Build open campus coding labs, transparent club budgets, monthly engineering mentorship, and audited election integrity.&quot;,&quot;biography&quot;:&quot;Senior CSE undergraduate at Green University of Bangladesh and lead architect of UEMP.&quot;,&quot;experience&quot;:&quot;Lead Organizer, GUB CodeFest; Open-Source Maintainer.&quot;,&quot;achievements&quot;:&quot;Dean\u2019s List Scholar; Finalist, Inter-University Hackathon 2026.&quot;,&quot;vision&quot;:&quot;A collaborative engineering community where every batch builds real-world software together.&quot;,&quot;mission&quot;:&quot;Publish monthly budget ledgers and host hands-on security \u0026 cloud workshops.&quot;}" style="cursor: pointer; width: 15px; height: 15px;">
+                                <label for="comp-chk-1" style="color: white; font-size: 11px; font-weight: 600; cursor: pointer; user-select: none;">Compare</label>
+                            </div>
+
+                            <!-- Banner area -->
+                            <div style="height: 90px; background: linear-gradient(135deg, rgb(var(--color-primary-rgb)), rgb(var(--color-secondary-rgb)));">
+                            </div>
+                            
+                            <!-- Card Content -->
+                            <div style="padding: 24px; position: relative; margin-top: -45px; text-align: center;">
+                                                                    <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 4px solid var(--bg-surface); margin: 0 auto 12px auto; font-size: 24px; box-shadow: var(--shadow-md);">
+                                        M                                    </div>
+                                
+                                <h4 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px 0;">MD. MOHIT JAHAN SHUVO</h4>
+                                <span style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 12px;">Dept: CSE | Batch: 211</span>
+                                
+                                <div style="background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px; min-height: 80px; margin-bottom: 20px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; font-style: italic;">
+                                    "Build open campus coding labs, transparent club budgets, monthly engineering mentorship, and audited electi..."
+                                </div>
+
+                                <button data-candidate="{&quot;id&quot;:1,&quot;user_id&quot;:1,&quot;election_id&quot;:1,&quot;election_title&quot;:&quot;GUCC Executive Committee Election 2026&quot;,&quot;position_id&quot;:101,&quot;position_name&quot;:&quot;President&quot;,&quot;full_name&quot;:&quot;MD. MOHIT JAHAN SHUVO&quot;,&quot;student_id&quot;:&quot;211002099&quot;,&quot;dept_name&quot;:&quot;CSE&quot;,&quot;department_name&quot;:&quot;Computer Science \u0026 Engineering (CSE)&quot;,&quot;batch_name&quot;:&quot;211&quot;,&quot;photo&quot;:&quot;&quot;,&quot;banner&quot;:&quot;&quot;,&quot;votes_count&quot;:542,&quot;disqualified&quot;:false,&quot;manifesto&quot;:&quot;Build open campus coding labs, transparent club budgets, monthly engineering mentorship, and audited election integrity.&quot;,&quot;biography&quot;:&quot;Senior CSE undergraduate at Green University of Bangladesh and lead architect of UEMP.&quot;,&quot;experience&quot;:&quot;Lead Organizer, GUB CodeFest; Open-Source Maintainer.&quot;,&quot;achievements&quot;:&quot;Dean\u2019s List Scholar; Finalist, Inter-University Hackathon 2026.&quot;,&quot;vision&quot;:&quot;A collaborative engineering community where every batch builds real-world software together.&quot;,&quot;mission&quot;:&quot;Publish monthly budget ledgers and host hands-on security \u0026 cloud workshops.&quot;}" onclick="showCampaignModal(this)" class="btn btn-secondary" style="width: 100%; padding: 10px; font-size: 13px; font-weight: 600; border-radius: 8px;">View Campaign Profile</button>
+                            </div>
+                        </div>
+                                            <div class="candidate-card" data-name="md. rakibul islam" data-dept="cse" data-pos="president" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s; position: relative;">
+                            
+                            <!-- Compare Checkbox at Top-Right -->
+                                                        <div style="position: absolute; top: 12px; right: 12px; z-index: 10; background: rgba(0,0,0,0.5); padding: 6px 10px; border-radius: 8px; display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" class="compare-checkbox" id="comp-chk-2" data-id="2" data-cand="{&quot;id&quot;:2,&quot;user_id&quot;:2,&quot;election_id&quot;:1,&quot;election_title&quot;:&quot;GUCC Executive Committee Election 2026&quot;,&quot;position_id&quot;:101,&quot;position_name&quot;:&quot;President&quot;,&quot;full_name&quot;:&quot;Md. Rakibul Islam&quot;,&quot;student_id&quot;:&quot;211002104&quot;,&quot;dept_name&quot;:&quot;CSE&quot;,&quot;department_name&quot;:&quot;Computer Science \u0026 Engineering (CSE)&quot;,&quot;batch_name&quot;:&quot;211&quot;,&quot;photo&quot;:&quot;&quot;,&quot;banner&quot;:&quot;&quot;,&quot;votes_count&quot;:444,&quot;disqualified&quot;:false,&quot;manifesto&quot;:&quot;Expand hardware \u0026 AI study circles and strengthen alumni career referrals across all batches.&quot;,&quot;biography&quot;:&quot;CSE student passionate about embedded systems and machine learning.&quot;,&quot;experience&quot;:&quot;Workshop Coordinator, IEEE GUB.&quot;,&quot;achievements&quot;:&quot;Top 10, National Robotics Sprint 2025.&quot;,&quot;vision&quot;:&quot;Bridge classroom fundamentals with industry projects.&quot;,&quot;mission&quot;:&quot;Run 6 practical workshops every semester.&quot;}" style="cursor: pointer; width: 15px; height: 15px;">
+                                <label for="comp-chk-2" style="color: white; font-size: 11px; font-weight: 600; cursor: pointer; user-select: none;">Compare</label>
+                            </div>
+
+                            <!-- Banner area -->
+                            <div style="height: 90px; background: linear-gradient(135deg, rgb(var(--color-primary-rgb)), rgb(var(--color-secondary-rgb)));">
+                            </div>
+                            
+                            <!-- Card Content -->
+                            <div style="padding: 24px; position: relative; margin-top: -45px; text-align: center;">
+                                                                    <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 4px solid var(--bg-surface); margin: 0 auto 12px auto; font-size: 24px; box-shadow: var(--shadow-md);">
+                                        M                                    </div>
+                                
+                                <h4 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px 0;">Md. Rakibul Islam</h4>
+                                <span style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 12px;">Dept: CSE | Batch: 211</span>
+                                
+                                <div style="background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px; min-height: 80px; margin-bottom: 20px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; font-style: italic;">
+                                    "Expand hardware &amp; AI study circles and strengthen alumni career referrals across all batches."
+                                </div>
+
+                                <button data-candidate="{&quot;id&quot;:2,&quot;user_id&quot;:2,&quot;election_id&quot;:1,&quot;election_title&quot;:&quot;GUCC Executive Committee Election 2026&quot;,&quot;position_id&quot;:101,&quot;position_name&quot;:&quot;President&quot;,&quot;full_name&quot;:&quot;Md. Rakibul Islam&quot;,&quot;student_id&quot;:&quot;211002104&quot;,&quot;dept_name&quot;:&quot;CSE&quot;,&quot;department_name&quot;:&quot;Computer Science \u0026 Engineering (CSE)&quot;,&quot;batch_name&quot;:&quot;211&quot;,&quot;photo&quot;:&quot;&quot;,&quot;banner&quot;:&quot;&quot;,&quot;votes_count&quot;:444,&quot;disqualified&quot;:false,&quot;manifesto&quot;:&quot;Expand hardware \u0026 AI study circles and strengthen alumni career referrals across all batches.&quot;,&quot;biography&quot;:&quot;CSE student passionate about embedded systems and machine learning.&quot;,&quot;experience&quot;:&quot;Workshop Coordinator, IEEE GUB.&quot;,&quot;achievements&quot;:&quot;Top 10, National Robotics Sprint 2025.&quot;,&quot;vision&quot;:&quot;Bridge classroom fundamentals with industry projects.&quot;,&quot;mission&quot;:&quot;Run 6 practical workshops every semester.&quot;}" onclick="showCampaignModal(this)" class="btn btn-secondary" style="width: 100%; padding: 10px; font-size: 13px; font-weight: 600; border-radius: 8px;">View Campaign Profile</button>
+                            </div>
+                        </div>
+                                    </div>
+            </div>
+                    <div class="position-group" style="margin-bottom: 40px;">
+                <h3 style="font-family: var(--font-heading); font-size: 20px; font-weight: 700; border-left: 4px solid rgb(var(--color-secondary-rgb)); padding-left: 12px; margin-bottom: 20px; color: var(--text-primary);">General Secretary</h3>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px;">
+                                            <div class="candidate-card" data-name="farhana akter" data-dept="cse" data-pos="general secretary" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s; position: relative;">
+                            
+                            <!-- Compare Checkbox at Top-Right -->
+                                                        <div style="position: absolute; top: 12px; right: 12px; z-index: 10; background: rgba(0,0,0,0.5); padding: 6px 10px; border-radius: 8px; display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" class="compare-checkbox" id="comp-chk-3" data-id="3" data-cand="{&quot;id&quot;:3,&quot;user_id&quot;:3,&quot;election_id&quot;:1,&quot;election_title&quot;:&quot;GUCC Executive Committee Election 2026&quot;,&quot;position_id&quot;:102,&quot;position_name&quot;:&quot;General Secretary&quot;,&quot;full_name&quot;:&quot;Farhana Akter&quot;,&quot;student_id&quot;:&quot;221002018&quot;,&quot;dept_name&quot;:&quot;CSE&quot;,&quot;department_name&quot;:&quot;Computer Science \u0026 Engineering (CSE)&quot;,&quot;batch_name&quot;:&quot;221&quot;,&quot;photo&quot;:&quot;&quot;,&quot;banner&quot;:&quot;&quot;,&quot;votes_count&quot;:511,&quot;disqualified&quot;:false,&quot;manifesto&quot;:&quot;Publish bilingual (EN\/BN) meeting minutes within 24 hours and streamline event scheduling.&quot;,&quot;biography&quot;:&quot;Active club volunteer and technical writer.&quot;,&quot;experience&quot;:&quot;Assistant Secretary, GUCC 2025.&quot;,&quot;achievements&quot;:&quot;Editor, GUB Tech Digest.&quot;,&quot;vision&quot;:&quot;Clear, timely communication for every member.&quot;,&quot;mission&quot;:&quot;Keep event calendars and notices always up to date.&quot;}" style="cursor: pointer; width: 15px; height: 15px;">
+                                <label for="comp-chk-3" style="color: white; font-size: 11px; font-weight: 600; cursor: pointer; user-select: none;">Compare</label>
+                            </div>
+
+                            <!-- Banner area -->
+                            <div style="height: 90px; background: linear-gradient(135deg, rgb(var(--color-primary-rgb)), rgb(var(--color-secondary-rgb)));">
+                            </div>
+                            
+                            <!-- Card Content -->
+                            <div style="padding: 24px; position: relative; margin-top: -45px; text-align: center;">
+                                                                    <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 4px solid var(--bg-surface); margin: 0 auto 12px auto; font-size: 24px; box-shadow: var(--shadow-md);">
+                                        F                                    </div>
+                                
+                                <h4 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px 0;">Farhana Akter</h4>
+                                <span style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 12px;">Dept: CSE | Batch: 221</span>
+                                
+                                <div style="background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px; min-height: 80px; margin-bottom: 20px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; font-style: italic;">
+                                    "Publish bilingual (EN/BN) meeting minutes within 24 hours and streamline event scheduling."
+                                </div>
+
+                                <button data-candidate="{&quot;id&quot;:3,&quot;user_id&quot;:3,&quot;election_id&quot;:1,&quot;election_title&quot;:&quot;GUCC Executive Committee Election 2026&quot;,&quot;position_id&quot;:102,&quot;position_name&quot;:&quot;General Secretary&quot;,&quot;full_name&quot;:&quot;Farhana Akter&quot;,&quot;student_id&quot;:&quot;221002018&quot;,&quot;dept_name&quot;:&quot;CSE&quot;,&quot;department_name&quot;:&quot;Computer Science \u0026 Engineering (CSE)&quot;,&quot;batch_name&quot;:&quot;221&quot;,&quot;photo&quot;:&quot;&quot;,&quot;banner&quot;:&quot;&quot;,&quot;votes_count&quot;:511,&quot;disqualified&quot;:false,&quot;manifesto&quot;:&quot;Publish bilingual (EN\/BN) meeting minutes within 24 hours and streamline event scheduling.&quot;,&quot;biography&quot;:&quot;Active club volunteer and technical writer.&quot;,&quot;experience&quot;:&quot;Assistant Secretary, GUCC 2025.&quot;,&quot;achievements&quot;:&quot;Editor, GUB Tech Digest.&quot;,&quot;vision&quot;:&quot;Clear, timely communication for every member.&quot;,&quot;mission&quot;:&quot;Keep event calendars and notices always up to date.&quot;}" onclick="showCampaignModal(this)" class="btn btn-secondary" style="width: 100%; padding: 10px; font-size: 13px; font-weight: 600; border-radius: 8px;">View Campaign Profile</button>
+                            </div>
+                        </div>
+                                            <div class="candidate-card" data-name="tanvir ahmed" data-dept="eee" data-pos="general secretary" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s; position: relative;">
+                            
+                            <!-- Compare Checkbox at Top-Right -->
+                                                        <div style="position: absolute; top: 12px; right: 12px; z-index: 10; background: rgba(0,0,0,0.5); padding: 6px 10px; border-radius: 8px; display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" class="compare-checkbox" id="comp-chk-4" data-id="4" data-cand="{&quot;id&quot;:4,&quot;user_id&quot;:4,&quot;election_id&quot;:1,&quot;election_title&quot;:&quot;GUCC Executive Committee Election 2026&quot;,&quot;position_id&quot;:102,&quot;position_name&quot;:&quot;General Secretary&quot;,&quot;full_name&quot;:&quot;Tanvir Ahmed&quot;,&quot;student_id&quot;:&quot;221002042&quot;,&quot;dept_name&quot;:&quot;EEE&quot;,&quot;department_name&quot;:&quot;Electrical \u0026 Electronic Engineering (EEE)&quot;,&quot;batch_name&quot;:&quot;221&quot;,&quot;photo&quot;:&quot;&quot;,&quot;banner&quot;:&quot;&quot;,&quot;votes_count&quot;:475,&quot;disqualified&quot;:false,&quot;manifesto&quot;:&quot;Stronger inter-faculty collaboration between CSE, EEE, and Business societies.&quot;,&quot;biography&quot;:&quot;EEE undergraduate focused on robotics and community leadership.&quot;,&quot;experience&quot;:&quot;Event Lead, Engineering Week 2025.&quot;,&quot;achievements&quot;:&quot;Best Organizer Award 2025.&quot;,&quot;vision&quot;:&quot;Unite campus technical clubs under shared flagship events.&quot;,&quot;mission&quot;:&quot;Coordinate quarterly cross-department showcases.&quot;}" style="cursor: pointer; width: 15px; height: 15px;">
+                                <label for="comp-chk-4" style="color: white; font-size: 11px; font-weight: 600; cursor: pointer; user-select: none;">Compare</label>
+                            </div>
+
+                            <!-- Banner area -->
+                            <div style="height: 90px; background: linear-gradient(135deg, rgb(var(--color-primary-rgb)), rgb(var(--color-secondary-rgb)));">
+                            </div>
+                            
+                            <!-- Card Content -->
+                            <div style="padding: 24px; position: relative; margin-top: -45px; text-align: center;">
+                                                                    <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 4px solid var(--bg-surface); margin: 0 auto 12px auto; font-size: 24px; box-shadow: var(--shadow-md);">
+                                        T                                    </div>
+                                
+                                <h4 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px 0;">Tanvir Ahmed</h4>
+                                <span style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 12px;">Dept: EEE | Batch: 221</span>
+                                
+                                <div style="background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px; min-height: 80px; margin-bottom: 20px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; font-style: italic;">
+                                    "Stronger inter-faculty collaboration between CSE, EEE, and Business societies."
+                                </div>
+
+                                <button data-candidate="{&quot;id&quot;:4,&quot;user_id&quot;:4,&quot;election_id&quot;:1,&quot;election_title&quot;:&quot;GUCC Executive Committee Election 2026&quot;,&quot;position_id&quot;:102,&quot;position_name&quot;:&quot;General Secretary&quot;,&quot;full_name&quot;:&quot;Tanvir Ahmed&quot;,&quot;student_id&quot;:&quot;221002042&quot;,&quot;dept_name&quot;:&quot;EEE&quot;,&quot;department_name&quot;:&quot;Electrical \u0026 Electronic Engineering (EEE)&quot;,&quot;batch_name&quot;:&quot;221&quot;,&quot;photo&quot;:&quot;&quot;,&quot;banner&quot;:&quot;&quot;,&quot;votes_count&quot;:475,&quot;disqualified&quot;:false,&quot;manifesto&quot;:&quot;Stronger inter-faculty collaboration between CSE, EEE, and Business societies.&quot;,&quot;biography&quot;:&quot;EEE undergraduate focused on robotics and community leadership.&quot;,&quot;experience&quot;:&quot;Event Lead, Engineering Week 2025.&quot;,&quot;achievements&quot;:&quot;Best Organizer Award 2025.&quot;,&quot;vision&quot;:&quot;Unite campus technical clubs under shared flagship events.&quot;,&quot;mission&quot;:&quot;Coordinate quarterly cross-department showcases.&quot;}" onclick="showCampaignModal(this)" class="btn btn-secondary" style="width: 100%; padding: 10px; font-size: 13px; font-weight: 600; border-radius: 8px;">View Campaign Profile</button>
+                            </div>
+                        </div>
+                                    </div>
+            </div>
+                    <div class="position-group" style="margin-bottom: 40px;">
+                <h3 style="font-family: var(--font-heading); font-size: 20px; font-weight: 700; border-left: 4px solid rgb(var(--color-secondary-rgb)); padding-left: 12px; margin-bottom: 20px; color: var(--text-primary);">Treasurer</h3>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px;">
+                                            <div class="candidate-card" data-name="nusrat jahan" data-dept="bba" data-pos="treasurer" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s; position: relative;">
+                            
+                            <!-- Compare Checkbox at Top-Right -->
+                                                        <div style="position: absolute; top: 12px; right: 12px; z-index: 10; background: rgba(0,0,0,0.5); padding: 6px 10px; border-radius: 8px; display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" class="compare-checkbox" id="comp-chk-5" data-id="5" data-cand="{&quot;id&quot;:5,&quot;user_id&quot;:5,&quot;election_id&quot;:1,&quot;election_title&quot;:&quot;GUCC Executive Committee Election 2026&quot;,&quot;position_id&quot;:103,&quot;position_name&quot;:&quot;Treasurer&quot;,&quot;full_name&quot;:&quot;Nusrat Jahan&quot;,&quot;student_id&quot;:&quot;231002011&quot;,&quot;dept_name&quot;:&quot;BBA&quot;,&quot;department_name&quot;:&quot;Business Administration (BBA)&quot;,&quot;batch_name&quot;:&quot;231&quot;,&quot;photo&quot;:&quot;&quot;,&quot;banner&quot;:&quot;&quot;,&quot;votes_count&quot;:604,&quot;disqualified&quot;:false,&quot;manifesto&quot;:&quot;Dual-approval disbursements and quarterly public PDF financial statements.&quot;,&quot;biography&quot;:&quot;Accounting \u0026 Finance major dedicated to transparency.&quot;,&quot;experience&quot;:&quot;Finance Volunteer, Career Fair 2026.&quot;,&quot;achievements&quot;:&quot;Academic Excellence Award 2025.&quot;,&quot;vision&quot;:&quot;Complete financial accountability.&quot;,&quot;mission&quot;:&quot;Zero undocumented expenses across all events.&quot;}" style="cursor: pointer; width: 15px; height: 15px;">
+                                <label for="comp-chk-5" style="color: white; font-size: 11px; font-weight: 600; cursor: pointer; user-select: none;">Compare</label>
+                            </div>
+
+                            <!-- Banner area -->
+                            <div style="height: 90px; background: linear-gradient(135deg, rgb(var(--color-primary-rgb)), rgb(var(--color-secondary-rgb)));">
+                            </div>
+                            
+                            <!-- Card Content -->
+                            <div style="padding: 24px; position: relative; margin-top: -45px; text-align: center;">
+                                                                    <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 4px solid var(--bg-surface); margin: 0 auto 12px auto; font-size: 24px; box-shadow: var(--shadow-md);">
+                                        N                                    </div>
+                                
+                                <h4 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px 0;">Nusrat Jahan</h4>
+                                <span style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 12px;">Dept: BBA | Batch: 231</span>
+                                
+                                <div style="background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px; min-height: 80px; margin-bottom: 20px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; font-style: italic;">
+                                    "Dual-approval disbursements and quarterly public PDF financial statements."
+                                </div>
+
+                                <button data-candidate="{&quot;id&quot;:5,&quot;user_id&quot;:5,&quot;election_id&quot;:1,&quot;election_title&quot;:&quot;GUCC Executive Committee Election 2026&quot;,&quot;position_id&quot;:103,&quot;position_name&quot;:&quot;Treasurer&quot;,&quot;full_name&quot;:&quot;Nusrat Jahan&quot;,&quot;student_id&quot;:&quot;231002011&quot;,&quot;dept_name&quot;:&quot;BBA&quot;,&quot;department_name&quot;:&quot;Business Administration (BBA)&quot;,&quot;batch_name&quot;:&quot;231&quot;,&quot;photo&quot;:&quot;&quot;,&quot;banner&quot;:&quot;&quot;,&quot;votes_count&quot;:604,&quot;disqualified&quot;:false,&quot;manifesto&quot;:&quot;Dual-approval disbursements and quarterly public PDF financial statements.&quot;,&quot;biography&quot;:&quot;Accounting \u0026 Finance major dedicated to transparency.&quot;,&quot;experience&quot;:&quot;Finance Volunteer, Career Fair 2026.&quot;,&quot;achievements&quot;:&quot;Academic Excellence Award 2025.&quot;,&quot;vision&quot;:&quot;Complete financial accountability.&quot;,&quot;mission&quot;:&quot;Zero undocumented expenses across all events.&quot;}" onclick="showCampaignModal(this)" class="btn btn-secondary" style="width: 100%; padding: 10px; font-size: 13px; font-weight: 600; border-radius: 8px;">View Campaign Profile</button>
+                            </div>
+                        </div>
+                                            <div class="candidate-card" data-name="mehedi hasan" data-dept="cse" data-pos="treasurer" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s; position: relative;">
+                            
+                            <!-- Compare Checkbox at Top-Right -->
+                                                        <div style="position: absolute; top: 12px; right: 12px; z-index: 10; background: rgba(0,0,0,0.5); padding: 6px 10px; border-radius: 8px; display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" class="compare-checkbox" id="comp-chk-6" data-id="6" data-cand="{&quot;id&quot;:6,&quot;user_id&quot;:6,&quot;election_id&quot;:1,&quot;election_title&quot;:&quot;GUCC Executive Committee Election 2026&quot;,&quot;position_id&quot;:103,&quot;position_name&quot;:&quot;Treasurer&quot;,&quot;full_name&quot;:&quot;Mehedi Hasan&quot;,&quot;student_id&quot;:&quot;231002055&quot;,&quot;dept_name&quot;:&quot;CSE&quot;,&quot;department_name&quot;:&quot;Computer Science \u0026 Engineering (CSE)&quot;,&quot;batch_name&quot;:&quot;231&quot;,&quot;photo&quot;:&quot;&quot;,&quot;banner&quot;:&quot;&quot;,&quot;votes_count&quot;:382,&quot;disqualified&quot;:false,&quot;manifesto&quot;:&quot;Reserve 25% of annual budget for freshman open-source project micro-grants.&quot;,&quot;biography&quot;:&quot;Developer and open-source advocate.&quot;,&quot;experience&quot;:&quot;Volunteer, GUB DevFest.&quot;,&quot;achievements&quot;:&quot;Winner, Junior Coding Contest 2025.&quot;,&quot;vision&quot;:&quot;Empower first-time student builders.&quot;,&quot;mission&quot;:&quot;Track every grant publicly from application to demo day.&quot;}" style="cursor: pointer; width: 15px; height: 15px;">
+                                <label for="comp-chk-6" style="color: white; font-size: 11px; font-weight: 600; cursor: pointer; user-select: none;">Compare</label>
+                            </div>
+
+                            <!-- Banner area -->
+                            <div style="height: 90px; background: linear-gradient(135deg, rgb(var(--color-primary-rgb)), rgb(var(--color-secondary-rgb)));">
+                            </div>
+                            
+                            <!-- Card Content -->
+                            <div style="padding: 24px; position: relative; margin-top: -45px; text-align: center;">
+                                                                    <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 4px solid var(--bg-surface); margin: 0 auto 12px auto; font-size: 24px; box-shadow: var(--shadow-md);">
+                                        M                                    </div>
+                                
+                                <h4 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px 0;">Mehedi Hasan</h4>
+                                <span style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 12px;">Dept: CSE | Batch: 231</span>
+                                
+                                <div style="background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px; min-height: 80px; margin-bottom: 20px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; font-style: italic;">
+                                    "Reserve 25% of annual budget for freshman open-source project micro-grants."
+                                </div>
+
+                                <button data-candidate="{&quot;id&quot;:6,&quot;user_id&quot;:6,&quot;election_id&quot;:1,&quot;election_title&quot;:&quot;GUCC Executive Committee Election 2026&quot;,&quot;position_id&quot;:103,&quot;position_name&quot;:&quot;Treasurer&quot;,&quot;full_name&quot;:&quot;Mehedi Hasan&quot;,&quot;student_id&quot;:&quot;231002055&quot;,&quot;dept_name&quot;:&quot;CSE&quot;,&quot;department_name&quot;:&quot;Computer Science \u0026 Engineering (CSE)&quot;,&quot;batch_name&quot;:&quot;231&quot;,&quot;photo&quot;:&quot;&quot;,&quot;banner&quot;:&quot;&quot;,&quot;votes_count&quot;:382,&quot;disqualified&quot;:false,&quot;manifesto&quot;:&quot;Reserve 25% of annual budget for freshman open-source project micro-grants.&quot;,&quot;biography&quot;:&quot;Developer and open-source advocate.&quot;,&quot;experience&quot;:&quot;Volunteer, GUB DevFest.&quot;,&quot;achievements&quot;:&quot;Winner, Junior Coding Contest 2025.&quot;,&quot;vision&quot;:&quot;Empower first-time student builders.&quot;,&quot;mission&quot;:&quot;Track every grant publicly from application to demo day.&quot;}" onclick="showCampaignModal(this)" class="btn btn-secondary" style="width: 100%; padding: 10px; font-size: 13px; font-weight: 600; border-radius: 8px;">View Campaign Profile</button>
+                            </div>
+                        </div>
+                                    </div>
+            </div>
+        
+        <!-- Server-side Pagination Controls -->
+        
+    </div>
+
+<!-- Floating Nominees Comparison Tray -->
+<div id="compare-tray" style="position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--bg-surface-opaque); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px 22px; display: none; align-items: center; gap: 18px; box-shadow: var(--shadow-lg); z-index: 999; animation: modalSlide 0.25s ease;">
+    <span id="compare-count" style="color: var(--text-primary); font-size: 14px; font-weight: 600;">0 candidates selected</span>
+    <button onclick="openComparison()" class="btn btn-primary" style="font-size: 13px; padding: 9px 16px;">
+        Compare Nominees
+    </button>
+</div>
+
+<!-- Side-by-Side Comparison Matrix Modal -->
+<div id="compare-modal" class="uemp-modal-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 1001; padding: 20px;">
+    <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 20px; width: 95%; max-width: 1100px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-xl); padding: 32px; position: relative; animation: modalSlide 0.3s ease;">
+        <button onclick="closeComparison()" aria-label="Close comparison modal" style="position: absolute; top: 16px; right: 16px; width: 34px; height: 34px; border-radius: 50%; background: var(--bg-subtle); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 20px; line-height: 30px; cursor: pointer; text-align: center; outline: none;">&times;</button>
+        
+        <h2 style="font-family: var(--font-heading); font-size: 24px; font-weight: 800; margin-bottom: 24px; text-align: center; color: var(--text-primary); border-bottom: 1px solid var(--border-color); padding-bottom: 16px; display:flex; align-items:center; justify-content:center; gap:8px;"><svg class="uemp-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg> Side-by-Side Nominee Comparison</h2>
+        
+        <div id="compare-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; align-items: start;">
+            <!-- Column elements populated dynamically by JS -->
+        </div>
+    </div>
+</div>
+
+<!-- Campaign Manifesto Detail Modal -->
+<div id="campaign-modal" class="uemp-modal-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px;">
+    <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 20px; width: 100%; max-width: 700px; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-xl); position: relative; animation: modalSlide 0.3s ease;">
+        <!-- Banner image -->
+        <div id="modal-banner" style="height: 160px; background: linear-gradient(135deg, rgb(var(--color-primary-rgb)), rgb(var(--color-secondary-rgb))) center/cover; position: relative;">
+            <button onclick="closeCampaignModal()" style="position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 50%; background: rgba(0, 0, 0, 0.5); border: none; color: white; font-size: 20px; line-height: 32px; cursor: pointer; text-align: center; outline: none; transition: background 0.2s;">&times;</button>
+        </div>
+
+        <div style="padding: 30px; position: relative; margin-top: -60px;">
+            <!-- Profile avatar header -->
+            <div style="display: flex; gap: 20px; align-items: flex-end; margin-bottom: 24px; flex-wrap: wrap;">
+                <img id="modal-avatar" src="" alt="Avatar" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 4px solid var(--bg-surface); box-shadow: var(--shadow-lg); background: var(--bg-surface-opaque);">
+                <div style="flex-grow: 1;">
+                    <h2 id="modal-name" style="font-family: var(--font-heading); font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 0 0 4px 0;">Candidate Name</h2>
+                    <span id="modal-title" style="font-size: 13px; font-weight: 700; color: rgb(var(--color-secondary-rgb)); text-transform: uppercase; display: block; margin-bottom: 4px;">PRESIDENT RUNNER</span>
+                    <span id="modal-meta" style="font-size: 12px; color: var(--text-muted); font-weight: 500;">CSE Department | Batch 22</span>
+                </div>
+            </div>
+
+            <!-- Campaign body sections -->
+            <div style="display: flex; flex-direction: column; gap: 24px; border-top: 1px solid var(--border-color); padding-top: 24px;">
+                <div>
+                    <h4 style="font-family: var(--font-heading); font-size: 14px; font-weight: 700; text-transform: uppercase; color: var(--text-primary); margin: 0 0 8px 0; letter-spacing: 0.5px;">Candidacy Manifesto</h4>
+                    <p id="modal-manifesto" style="font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin: 0; white-space: pre-line; background: rgba(255,255,255,0.02); padding: 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.03); font-style: italic;"></p>
+                </div>
+
+                <div id="section-biography" style="display:none;">
+                    <h4 style="font-family: var(--font-heading); font-size: 14px; font-weight: 700; text-transform: uppercase; color: var(--text-primary); margin: 0 0 8px 0; letter-spacing: 0.5px;">Biography</h4>
+                    <p id="modal-biography" style="font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin: 0; white-space: pre-line;"></p>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex-wrap: wrap;">
+                    <div id="section-vision" style="display:none;">
+                        <h4 style="font-family: var(--font-heading); font-size: 14px; font-weight: 700; text-transform: uppercase; color: var(--text-primary); margin: 0 0 8px 0; letter-spacing: 0.5px;">Vision</h4>
+                        <p id="modal-vision" style="font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin: 0; white-space: pre-line; background: rgba(var(--color-primary-rgb), 0.05); padding: 12px; border-radius: 8px; border: 1px solid rgba(var(--color-primary-rgb), 0.1);"></p>
+                    </div>
+                    <div id="section-mission" style="display:none;">
+                        <h4 style="font-family: var(--font-heading); font-size: 14px; font-weight: 700; text-transform: uppercase; color: var(--text-primary); margin: 0 0 8px 0; letter-spacing: 0.5px;">Mission</h4>
+                        <p id="modal-mission" style="font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin: 0; white-space: pre-line; background: rgba(var(--color-secondary-rgb), 0.05); padding: 12px; border-radius: 8px; border: 1px solid rgba(var(--color-secondary-rgb), 0.1);"></p>
+                    </div>
+                </div>
+
+                <div id="section-experience" style="display:none;">
+                    <h4 style="font-family: var(--font-heading); font-size: 14px; font-weight: 700; text-transform: uppercase; color: var(--text-primary); margin: 0 0 8px 0; letter-spacing: 0.5px;">Relevant Experience</h4>
+                    <p id="modal-experience" style="font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin: 0; white-space: pre-line;"></p>
+                </div>
+
+                <div id="section-achievements" style="display:none;">
+                    <h4 style="font-family: var(--font-heading); font-size: 14px; font-weight: 700; text-transform: uppercase; color: var(--text-primary); margin: 0 0 8px 0; letter-spacing: 0.5px;">Key Achievements</h4>
+                    <p id="modal-achievements" style="font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin: 0; white-space: pre-line;"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Keep track of checked candidates
+const selectedCandidates = new Map();
+
+document.querySelectorAll('.compare-checkbox').forEach(chk => {
+    chk.addEventListener('change', function(e) {
+        const id = this.getAttribute('data-id');
+        const candData = JSON.parse(this.getAttribute('data-cand'));
+        
+        if (this.checked) {
+            if (selectedCandidates.size >= 3) {
+                if (typeof UEMPToast !== 'undefined') {
+                    UEMPToast.show('Compare Limit', 'You can compare up to 3 candidates at a time.', 'warning');
+                }
+                this.checked = false;
+                return;
+            }
+            selectedCandidates.set(id, candData);
+        } else {
+            selectedCandidates.delete(id);
+        }
+        
+        updateCompareTray();
+    });
+});
+
+function updateCompareTray() {
+    const tray = document.getElementById('compare-tray');
+    const countLabel = document.getElementById('compare-count');
+    
+    const count = selectedCandidates.size;
+    countLabel.innerText = `${count} candidate${count > 1 ? 's' : ''} selected`;
+    
+    if (count > 0) {
+        tray.style.display = 'flex';
+    } else {
+        tray.style.display = 'none';
+    }
+}
+
+const UEMP_UPLOAD_BASE = "\/Public\/uploads\/";
+
+function isSafeUploadFilename(name) {
+    return typeof name === 'string' && /^[a-zA-Z0-9_\-]+\.(jpg|jpeg|png|webp)$/i.test(name);
+}
+
+function appendCompareSection(parent, label, text, italic) {
+    if (!text) return;
+    const sec = document.createElement('div');
+    const heading = document.createElement('strong');
+    heading.style.cssText = 'font-size: 11px; color: var(--text-secondary); text-transform: uppercase; display: block; border-bottom: 1px solid var(--border-color); padding-bottom: 2px; margin-bottom: 4px;';
+    heading.textContent = label;
+    const p = document.createElement('p');
+    p.style.cssText = 'font-size: 12px; line-height: 1.5; white-space: pre-line; color: ' + (italic ? 'var(--text-primary)' : 'var(--text-secondary)') + ';' + (italic ? ' font-style: italic;' : '');
+    p.textContent = italic ? `"${text}"` : text;
+    sec.appendChild(heading);
+    sec.appendChild(p);
+    parent.appendChild(sec);
+}
+
+function openComparison() {
+    if (selectedCandidates.size === 0) return;
+    
+    const grid = document.getElementById('compare-grid');
+    grid.replaceChildren(); // Clear previous comparison columns safely
+    
+    selectedCandidates.forEach(cand => {
+        const camp = cand.campaign || {};
+        const col = document.createElement('div');
+        col.style.cssText = 'background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 14px; overflow: hidden; padding-bottom: 24px;';
+
+        const bannerDiv = document.createElement('div');
+        bannerDiv.style.height = '70px';
+        if (isSafeUploadFilename(camp.banner)) {
+            bannerDiv.style.background = `url('${UEMP_UPLOAD_BASE}${camp.banner}') center/cover`;
+        } else {
+            bannerDiv.style.background = 'linear-gradient(135deg, rgb(var(--color-primary-rgb)), rgb(var(--color-secondary-rgb)))';
+        }
+        col.appendChild(bannerDiv);
+
+        if (isSafeUploadFilename(cand.user_photo)) {
+            const img = document.createElement('img');
+            img.src = `${UEMP_UPLOAD_BASE}${cand.user_photo}`;
+            img.alt = cand.full_name || 'Candidate';
+            img.style.cssText = 'width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--bg-surface); margin: -40px auto 12px auto; display: block; box-shadow: var(--shadow-md);';
+            col.appendChild(img);
+        } else {
+            const ph = document.createElement('div');
+            ph.style.cssText = 'width: 80px; height: 80px; border-radius: 50%; background: var(--bg-surface-opaque); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-secondary); border: 3px solid var(--bg-surface); margin: -40px auto 12px auto; font-size: 24px; box-shadow: var(--shadow-md);';
+            ph.textContent = (cand.full_name || '?').charAt(0).toUpperCase();
+            col.appendChild(ph);
+        }
+
+        const body = document.createElement('div');
+        body.style.cssText = 'padding: 0 16px; text-align: center;';
+
+        const nameEl = document.createElement('h4');
+        nameEl.style.cssText = 'font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;';
+        nameEl.textContent = cand.full_name || '';
+
+        const posEl = document.createElement('p');
+        posEl.style.cssText = 'font-size: 11px; font-weight: 700; color: #3b82f6; text-transform: uppercase; margin-bottom: 4px;';
+        posEl.textContent = cand.position_name || '';
+
+        const metaEl = document.createElement('p');
+        metaEl.style.cssText = 'font-size: 11px; color: var(--text-muted); margin-bottom: 16px;';
+        metaEl.textContent = `Dept: ${cand.dept_name || ''} | Batch: ${cand.batch_name || ''}`;
+
+        const sections = document.createElement('div');
+        sections.style.cssText = 'text-align: left; display: flex; flex-direction: column; gap: 16px;';
+        appendCompareSection(sections, 'Manifesto', cand.manifesto || '', true);
+        appendCompareSection(sections, 'Biography', camp.biography, false);
+        appendCompareSection(sections, 'Experience', camp.experience, false);
+        appendCompareSection(sections, 'Achievements', camp.achievements, false);
+        appendCompareSection(sections, 'Vision', camp.vision, false);
+
+        body.appendChild(nameEl);
+        body.appendChild(posEl);
+        body.appendChild(metaEl);
+        body.appendChild(sections);
+        col.appendChild(body);
+        grid.appendChild(col);
+    });
+    
+    const cmpModal = document.getElementById('compare-modal');
+    cmpModal.style.display = 'flex';
+    cmpModal.classList.add('active');
+}
+
+function closeComparison() {
+    const cmpModal = document.getElementById('compare-modal');
+    cmpModal.classList.remove('active');
+    cmpModal.style.display = 'none';
+}
+
+// Search filter logic
+const searchInput = document.getElementById('candidate-search');
+if (searchInput) {
+    searchInput.addEventListener('input', function(e) {
+        const query = e.target.value.toLowerCase().trim();
+        
+        document.querySelectorAll('.candidate-card').forEach(card => {
+            const name = card.getAttribute('data-name');
+            const dept = card.getAttribute('data-dept');
+            const pos = card.getAttribute('data-pos');
+            
+            if (name.includes(query) || dept.includes(query) || pos.includes(query)) {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        // Hide positions sections if they contain no visible cards
+        document.querySelectorAll('.position-group').forEach(group => {
+            const cards = group.querySelectorAll('.candidate-card');
+            let visibleCount = 0;
+            cards.forEach(c => {
+                if (c.style.display !== 'none') visibleCount++;
+            });
+            
+            if (visibleCount === 0) {
+                group.style.display = 'none';
+            } else {
+                group.style.display = 'block';
+            }
+        });
+    });
+}
+
+// Modal handling
+function showCampaignModal(btn) {
+    const cand = JSON.parse(btn.getAttribute('data-candidate'));
+    const modal = document.getElementById('campaign-modal');
+    
+    // Set banner (validated filename only — prevents CSS url() injection)
+    const banner = document.getElementById('modal-banner');
+    if (cand.campaign && isSafeUploadFilename(cand.campaign.banner)) {
+        banner.style.backgroundImage = `url('${UEMP_UPLOAD_BASE}${cand.campaign.banner}')`;
+    } else {
+        banner.style.backgroundImage = `linear-gradient(135deg, rgb(var(--color-primary-rgb)), rgb(var(--color-secondary-rgb)))`;
+    }
+    
+    // Set basic details
+    document.getElementById('modal-name').innerText = cand.full_name;
+    document.getElementById('modal-title').innerText = cand.position_name;
+    document.getElementById('modal-meta').innerText = `Dept: ${cand.dept_name} | Batch: ${cand.batch_name}`;
+    
+    // Set photo (validated filename only; fall back to clean initials SVG data URI)
+    const avatar = document.getElementById('modal-avatar');
+    if (isSafeUploadFilename(cand.user_photo)) {
+        avatar.src = `${UEMP_UPLOAD_BASE}${cand.user_photo}`;
+    } else {
+        const init = encodeURIComponent((cand.full_name || '?').trim().charAt(0).toUpperCase());
+        avatar.src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="%232563EB"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="white" font-family="sans-serif" font-size="42" font-weight="700">${init}</text></svg>`;
+    }
+
+    // Set manifesto
+    document.getElementById('modal-manifesto').innerText = cand.manifesto;
+
+    // Helper function to set section
+    function toggleSection(elementId, containerId, value) {
+        const container = document.getElementById(containerId);
+        const element = document.getElementById(elementId);
+        if (value && value.trim() !== '') {
+            element.innerText = value;
+            container.style.display = 'block';
+        } else {
+            container.style.display = 'none';
+        }
+    }
+
+    const camp = cand.campaign || {};
+    toggleSection('modal-biography', 'section-biography', camp.biography);
+    toggleSection('modal-vision', 'section-vision', camp.vision);
+    toggleSection('modal-mission', 'section-mission', camp.mission);
+    toggleSection('modal-experience', 'section-experience', camp.experience);
+    toggleSection('modal-achievements', 'section-achievements', camp.achievements);
+
+    modal.style.display = 'flex';
+    modal.classList.add('active');
+}
+
+function closeCampaignModal() {
+    const modal = document.getElementById('campaign-modal');
+    modal.classList.remove('active');
+    modal.style.display = 'none';
+}
+
+// Close modals when clicking outside or pressing Escape
+window.addEventListener('click', function(e) {
+    const campaignModal = document.getElementById('campaign-modal');
+    const compareModal = document.getElementById('compare-modal');
+    if (e.target === campaignModal) {
+        closeCampaignModal();
+    }
+    if (e.target === compareModal) {
+        closeComparison();
+    }
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeCampaignModal();
+        closeComparison();
+    }
+});
+</script>
+
+<style>
+@keyframes modalSlide {
+    from {
+        transform: translateY(-30px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+.candidate-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+}
+</style>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="../assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/auth-login.html">Student Portal</a>
+                        <a href="../pages/auth-register.html">Student Registration</a>
+                        <a href="../pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="../pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="../pages/pages-security.html">Security Architecture</a>
+                        <a href="../pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="../pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="../assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = "..\/";</script><script src="../demo/prototype-bridge.js"></script>
+</body>
+</html>

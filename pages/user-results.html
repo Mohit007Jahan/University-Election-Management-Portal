@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Election Results | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="apple-touch-icon" href="../assets/images/logo_192.png">
+    <link rel="manifest" href="../Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/ux-polish.css">
+    
+            
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="../demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="../index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="../assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                                        <a href="../pages/user-profile.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Profile 
+                                                    <span style="background: rgb(var(--color-secondary-rgb)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;">2</span>
+                                            </a>
+                    <a href="../pages/user-candidates.html" class="nav-link">Candidates</a>
+                    <a href="../pages/user-messages.html" class="nav-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                        Messages
+                                                    <span style="background: rgb(var(--color-primary-rgb, 59, 130, 246)); color: white; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 2px 6px; line-height: 1; min-width: 16px; text-align: center;" aria-label="1 unread messages">1</span>
+                                            </a>
+                    <a href="../pages/user-debates.html" class="nav-link">Debates</a>
+                    
+                                            <a href="../pages/user-voting_booth.html" class="nav-link voting-booth-btn">Voting Booth</a>
+                                                </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                                    <!-- User Account Dropdown -->
+                    <div class="nav-dropdown-container user-menu">
+                        <button class="nav-dropdown-trigger user-menu-trigger">
+                                                            <div class="avatar-placeholder">M</div>
+                                                        <span class="user-name-label">MD.</span> <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>                        </button>
+                        <div class="nav-dropdown-menu user-dropdown">
+                            <div class="dropdown-header">
+                                <p class="dropdown-fullname">MD. MOHIT JAHAN SHUVO</p>
+                                <p class="dropdown-role">Student</p>
+                            </div>
+                            <hr class="dropdown-divider">
+                            <a href="../pages/user-profile.html" class="dropdown-item">My Profile</a>
+                            <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                                <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                                <button type="submit" class="dropdown-item logout-link" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit;">Logout</button>
+                            </form>
+                        </div>
+                    </div>
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <div class="mobile-drawer-user-info">
+                                                    <div class="mobile-drawer-avatar-placeholder">M</div>
+                                                <div class="mobile-drawer-user-text">
+                            <p class="mobile-drawer-fullname">MD. MOHIT JAHAN SHUVO</p>
+                            <p class="mobile-drawer-role">Student</p>
+                        </div>
+                    </div>
+                    
+                    <a href="../pages/user-profile.html" class="mobile-drawer-item">My Profile</a>
+                    <a href="../pages/user-candidates.html" class="mobile-drawer-item">Candidates</a>
+                    <a href="../pages/user-messages.html" class="mobile-drawer-item">Messages</a>
+                    <a href="../pages/user-debates.html" class="mobile-drawer-item">Debates</a>
+                    
+                                            <a href="../pages/user-voting_booth.html" class="mobile-drawer-item mobile-drawer-voting-btn">Voting Booth</a>
+                                        
+                    <hr class="mobile-drawer-divider">
+                    <form action="../pages/auth-login.html" method="POST" style="margin: 0;">
+                        <input type="hidden" name="csrf_token" value="demo-static-csrf-token">
+                        <button type="submit" class="mobile-drawer-item mobile-drawer-logout" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit; text-align: left;">Logout</button>
+                    </form>
+                            </nav>
+        </div>
+    </div>
+
+            <!-- Main Container -->
+        <main id="main-content" class="app-main container">
+    
+<div style="max-width: 900px; margin: 0 auto; padding: 20px 0;">
+    <div style="margin-bottom: 32px; text-align: center;">
+        <h1 style="font-family: var(--font-heading); font-size: 32px; font-weight: 800; margin-bottom: 8px; background: linear-gradient(135deg, var(--text-primary), var(--text-secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Election Results & Archives</h1>
+        <p style="color: var(--text-secondary); font-size: 15px; max-width: 600px; margin: 0 auto;">Official authenticated vote tallies and candidate outcomes for Green University of Bangladesh.</p>
+    </div>
+
+            <div style="display: flex; flex-direction: column; gap: 32px;">
+                                            <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 16px; padding: 32px; box-shadow: var(--shadow-md); transition: transform var(--transition-fast);">
+                    <!-- Election header -->
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 24px;">
+                        <div>
+                            <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: rgb(var(--color-accent-rgb)); letter-spacing: 1px; display: block; margin-bottom: 6px;">
+                                Official Results                            </span>
+                            <h2 style="font-family: var(--font-heading); font-size: 22px; font-weight: 800; color: var(--text-primary); margin: 0;">GUB Debating Society Annual Poll 2026</h2>
+                            <p style="font-size: 13px; color: var(--text-muted); margin: 6px 0 0 0;">Concluded: Nov 14, 2026 - 05:00 PM</p>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span style="display: inline-block; padding: 4px 12px; font-size: 11px; font-weight: 700; border-radius: 20px; text-transform: uppercase; background: rgba(16, 185, 129, 0.12); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.25);">Authenticated</span>
+                            <a href="../pages/pages-audit_registry.html" target="_blank" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px;">Merkle Root</a>
+                            <button type="button" onclick="window.print()" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px;">Print</button>
+                        </div>
+                    </div>
+
+                                            <!-- Positions grid -->
+                        <div style="display: flex; flex-direction: column; gap: 32px;">
+                                                                                            <div style="background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.03); border-radius: 12px; padding: 24px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">
+                                        <div>
+                                            <h3 style="font-family: var(--font-heading); font-size: 17px; font-weight: 700; color: var(--text-primary); margin: 0;">President</h3>
+                                                                                    </div>
+                                        <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">Total Votes: 986</span>
+                                    </div>
+
+                                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                                                                                                                                <div>
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">MD. MOHIT JAHAN SHUVO</span>
+                                                                                                                    <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; background: rgba(245, 158, 11, 0.15); color: rgb(245, 158, 11); padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px; border: 1px solid rgba(245, 158, 11, 0.2);">
+                                                                <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg> Elected
+                                                            </span>
+                                                                                                            </div>
+                                                    <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">
+                                                        542 votes (55%)
+                                                    </span>
+                                                </div>
+
+                                                <!-- Progress bar -->
+                                                <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 10px; overflow: hidden; display: flex; align-items: center;">
+                                                    <div style="height: 100%; border-radius: 10px; width: 55%; 
+                                                        background: linear-gradient(90deg, rgb(var(--color-secondary-rgb)), rgb(var(--color-primary-rgb)));
+                                                        box-shadow: 0 0 8px rgba(var(--color-secondary-rgb), 0.3);
+                                                        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                                                                                                                <div>
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Md. Rakibul Islam</span>
+                                                                                                            </div>
+                                                    <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">
+                                                        444 votes (45%)
+                                                    </span>
+                                                </div>
+
+                                                <!-- Progress bar -->
+                                                <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 10px; overflow: hidden; display: flex; align-items: center;">
+                                                    <div style="height: 100%; border-radius: 10px; width: 45%; 
+                                                        background: var(--text-muted);
+                                                        box-shadow: none;
+                                                        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                                                            </div>
+                                </div>
+                                                                                            <div style="background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.03); border-radius: 12px; padding: 24px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">
+                                        <div>
+                                            <h3 style="font-family: var(--font-heading); font-size: 17px; font-weight: 700; color: var(--text-primary); margin: 0;">General Secretary</h3>
+                                                                                    </div>
+                                        <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">Total Votes: 986</span>
+                                    </div>
+
+                                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                                                                                                                                <div>
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Farhana Akter</span>
+                                                                                                                    <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; background: rgba(245, 158, 11, 0.15); color: rgb(245, 158, 11); padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px; border: 1px solid rgba(245, 158, 11, 0.2);">
+                                                                <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg> Elected
+                                                            </span>
+                                                                                                            </div>
+                                                    <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">
+                                                        511 votes (51.8%)
+                                                    </span>
+                                                </div>
+
+                                                <!-- Progress bar -->
+                                                <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 10px; overflow: hidden; display: flex; align-items: center;">
+                                                    <div style="height: 100%; border-radius: 10px; width: 51.8%; 
+                                                        background: linear-gradient(90deg, rgb(var(--color-secondary-rgb)), rgb(var(--color-primary-rgb)));
+                                                        box-shadow: 0 0 8px rgba(var(--color-secondary-rgb), 0.3);
+                                                        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                                                                                                                <div>
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Tanvir Ahmed</span>
+                                                                                                            </div>
+                                                    <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">
+                                                        475 votes (48.2%)
+                                                    </span>
+                                                </div>
+
+                                                <!-- Progress bar -->
+                                                <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 10px; overflow: hidden; display: flex; align-items: center;">
+                                                    <div style="height: 100%; border-radius: 10px; width: 48.2%; 
+                                                        background: var(--text-muted);
+                                                        box-shadow: none;
+                                                        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                                                            </div>
+                                </div>
+                                                                                            <div style="background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.03); border-radius: 12px; padding: 24px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">
+                                        <div>
+                                            <h3 style="font-family: var(--font-heading); font-size: 17px; font-weight: 700; color: var(--text-primary); margin: 0;">Treasurer</h3>
+                                                                                    </div>
+                                        <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">Total Votes: 986</span>
+                                    </div>
+
+                                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                                                                                                                                <div>
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Nusrat Jahan</span>
+                                                                                                                    <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; background: rgba(245, 158, 11, 0.15); color: rgb(245, 158, 11); padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px; border: 1px solid rgba(245, 158, 11, 0.2);">
+                                                                <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg> Elected
+                                                            </span>
+                                                                                                            </div>
+                                                    <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">
+                                                        604 votes (61.3%)
+                                                    </span>
+                                                </div>
+
+                                                <!-- Progress bar -->
+                                                <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 10px; overflow: hidden; display: flex; align-items: center;">
+                                                    <div style="height: 100%; border-radius: 10px; width: 61.3%; 
+                                                        background: linear-gradient(90deg, rgb(var(--color-secondary-rgb)), rgb(var(--color-primary-rgb)));
+                                                        box-shadow: 0 0 8px rgba(var(--color-secondary-rgb), 0.3);
+                                                        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                                                                                                                <div>
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Mehedi Hasan</span>
+                                                                                                            </div>
+                                                    <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">
+                                                        382 votes (38.7%)
+                                                    </span>
+                                                </div>
+
+                                                <!-- Progress bar -->
+                                                <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 10px; overflow: hidden; display: flex; align-items: center;">
+                                                    <div style="height: 100%; border-radius: 10px; width: 38.7%; 
+                                                        background: var(--text-muted);
+                                                        box-shadow: none;
+                                                        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                                                            </div>
+                                </div>
+                                                    </div>
+                                    </div>
+                                            <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 16px; padding: 32px; box-shadow: var(--shadow-md); transition: transform var(--transition-fast);">
+                    <!-- Election header -->
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 24px;">
+                        <div>
+                            <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: rgb(var(--color-accent-rgb)); letter-spacing: 1px; display: block; margin-bottom: 6px;">
+                                Official Results                            </span>
+                            <h2 style="font-family: var(--font-heading); font-size: 22px; font-weight: 800; color: var(--text-primary); margin: 0;">GUCC Executive Committee Election 2026</h2>
+                            <p style="font-size: 13px; color: var(--text-muted); margin: 6px 0 0 0;">Concluded: Jan 05, 2027 - 05:00 PM</p>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span style="display: inline-block; padding: 4px 12px; font-size: 11px; font-weight: 700; border-radius: 20px; text-transform: uppercase; background: rgba(16, 185, 129, 0.12); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.25);">Authenticated</span>
+                            <a href="../pages/pages-audit_registry.html" target="_blank" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px;">Merkle Root</a>
+                            <button type="button" onclick="window.print()" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px;">Print</button>
+                        </div>
+                    </div>
+
+                                            <!-- Positions grid -->
+                        <div style="display: flex; flex-direction: column; gap: 32px;">
+                                                                                            <div style="background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.03); border-radius: 12px; padding: 24px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">
+                                        <div>
+                                            <h3 style="font-family: var(--font-heading); font-size: 17px; font-weight: 700; color: var(--text-primary); margin: 0;">President</h3>
+                                                                                    </div>
+                                        <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">Total Votes: 986</span>
+                                    </div>
+
+                                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                                                                                                                                <div>
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">MD. MOHIT JAHAN SHUVO</span>
+                                                                                                                    <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; background: rgba(245, 158, 11, 0.15); color: rgb(245, 158, 11); padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px; border: 1px solid rgba(245, 158, 11, 0.2);">
+                                                                <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg> Elected
+                                                            </span>
+                                                                                                            </div>
+                                                    <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">
+                                                        542 votes (55%)
+                                                    </span>
+                                                </div>
+
+                                                <!-- Progress bar -->
+                                                <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 10px; overflow: hidden; display: flex; align-items: center;">
+                                                    <div style="height: 100%; border-radius: 10px; width: 55%; 
+                                                        background: linear-gradient(90deg, rgb(var(--color-secondary-rgb)), rgb(var(--color-primary-rgb)));
+                                                        box-shadow: 0 0 8px rgba(var(--color-secondary-rgb), 0.3);
+                                                        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                                                                                                                <div>
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Md. Rakibul Islam</span>
+                                                                                                            </div>
+                                                    <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">
+                                                        444 votes (45%)
+                                                    </span>
+                                                </div>
+
+                                                <!-- Progress bar -->
+                                                <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 10px; overflow: hidden; display: flex; align-items: center;">
+                                                    <div style="height: 100%; border-radius: 10px; width: 45%; 
+                                                        background: var(--text-muted);
+                                                        box-shadow: none;
+                                                        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                                                            </div>
+                                </div>
+                                                                                            <div style="background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.03); border-radius: 12px; padding: 24px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">
+                                        <div>
+                                            <h3 style="font-family: var(--font-heading); font-size: 17px; font-weight: 700; color: var(--text-primary); margin: 0;">General Secretary</h3>
+                                                                                    </div>
+                                        <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">Total Votes: 986</span>
+                                    </div>
+
+                                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                                                                                                                                <div>
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Farhana Akter</span>
+                                                                                                                    <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; background: rgba(245, 158, 11, 0.15); color: rgb(245, 158, 11); padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px; border: 1px solid rgba(245, 158, 11, 0.2);">
+                                                                <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg> Elected
+                                                            </span>
+                                                                                                            </div>
+                                                    <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">
+                                                        511 votes (51.8%)
+                                                    </span>
+                                                </div>
+
+                                                <!-- Progress bar -->
+                                                <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 10px; overflow: hidden; display: flex; align-items: center;">
+                                                    <div style="height: 100%; border-radius: 10px; width: 51.8%; 
+                                                        background: linear-gradient(90deg, rgb(var(--color-secondary-rgb)), rgb(var(--color-primary-rgb)));
+                                                        box-shadow: 0 0 8px rgba(var(--color-secondary-rgb), 0.3);
+                                                        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                                                                                                                <div>
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Tanvir Ahmed</span>
+                                                                                                            </div>
+                                                    <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">
+                                                        475 votes (48.2%)
+                                                    </span>
+                                                </div>
+
+                                                <!-- Progress bar -->
+                                                <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 10px; overflow: hidden; display: flex; align-items: center;">
+                                                    <div style="height: 100%; border-radius: 10px; width: 48.2%; 
+                                                        background: var(--text-muted);
+                                                        box-shadow: none;
+                                                        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                                                            </div>
+                                </div>
+                                                                                            <div style="background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.03); border-radius: 12px; padding: 24px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">
+                                        <div>
+                                            <h3 style="font-family: var(--font-heading); font-size: 17px; font-weight: 700; color: var(--text-primary); margin: 0;">Treasurer</h3>
+                                                                                    </div>
+                                        <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">Total Votes: 986</span>
+                                    </div>
+
+                                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                                                                                                                                <div>
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Nusrat Jahan</span>
+                                                                                                                    <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; background: rgba(245, 158, 11, 0.15); color: rgb(245, 158, 11); padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px; border: 1px solid rgba(245, 158, 11, 0.2);">
+                                                                <svg class="uemp-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg> Elected
+                                                            </span>
+                                                                                                            </div>
+                                                    <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">
+                                                        604 votes (61.3%)
+                                                    </span>
+                                                </div>
+
+                                                <!-- Progress bar -->
+                                                <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 10px; overflow: hidden; display: flex; align-items: center;">
+                                                    <div style="height: 100%; border-radius: 10px; width: 61.3%; 
+                                                        background: linear-gradient(90deg, rgb(var(--color-secondary-rgb)), rgb(var(--color-primary-rgb)));
+                                                        box-shadow: 0 0 8px rgba(var(--color-secondary-rgb), 0.3);
+                                                        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                                                                                                                <div>
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Mehedi Hasan</span>
+                                                                                                            </div>
+                                                    <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">
+                                                        382 votes (38.7%)
+                                                    </span>
+                                                </div>
+
+                                                <!-- Progress bar -->
+                                                <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 10px; overflow: hidden; display: flex; align-items: center;">
+                                                    <div style="height: 100%; border-radius: 10px; width: 38.7%; 
+                                                        background: var(--text-muted);
+                                                        box-shadow: none;
+                                                        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                                                            </div>
+                                </div>
+                                                    </div>
+                                    </div>
+                    </div>
+    </div>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="../assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/auth-login.html">Student Portal</a>
+                        <a href="../pages/auth-register.html">Student Registration</a>
+                        <a href="../pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="../pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="../pages/pages-security.html">Security Architecture</a>
+                        <a href="../pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="../pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="../assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = "..\/";</script><script src="../demo/prototype-bridge.js"></script>
+</body>
+</html>

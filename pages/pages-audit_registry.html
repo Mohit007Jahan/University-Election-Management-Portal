@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Registry | UEMP</title>
+
+    <!-- Pre-paint theme initializer (defaults to warm archival paper light mode) -->
+    <script>
+        try {
+            var _t = localStorage.getItem('theme');
+            if (_t === 'light' || _t === 'dark') {
+                document.documentElement.setAttribute('data-theme', _t);
+            }
+        } catch (e) {}
+    </script>
+    
+    <!-- Meta tags for PWA and Mobile responsive -->
+    <meta name="theme-color" content="#E8EDF3">
+    <meta name="description" content="Secure, digital, and anonymous voting platform for university elections.">
+    
+    <!-- Favicon & PWA Manifest -->
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="apple-touch-icon" href="../assets/images/logo_192.png">
+    <link rel="manifest" href="../Public/manifest.json">
+    <meta name="app-base" content="">
+    
+    <!-- Google Fonts: Plus Jakarta Sans + Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Core stylesheets -->
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/ux-polish.css">
+    
+            
+    <!-- CSRF Token Meta -->
+    <meta name="csrf-token" content="demo-static-csrf-token">
+
+    <script>
+        // Password toggle visibility helper function
+        window.togglePasswordVisibility = function(btn) {
+            const container = btn.closest('.password-input-container');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        };
+        
+        window.runWhenReady = function(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        };
+    </script>
+<link rel="stylesheet" href="../demo/prototype-bridge.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <!-- Header Navigation Bar -->
+    <header class="app-header">
+        <div class="container header-container">
+            <a href="../index.html" class="logo-area" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+                <img src="../assets/images/logo.png" alt="UEMP Logo" style="height: 34px; width: auto; object-fit: contain; border-radius: 6px;">
+                <div class="logo-text">
+                    <span class="logo-main">UEMP</span>
+                    <span class="logo-sub">ELECTORAL PORTAL</span>
+                </div>
+            </a>
+            
+            <nav class="nav-links" aria-label="Main Navigation">
+                                    <a href="../pages/auth-verify_receipt.html" class="nav-link">Verify Receipt</a>
+                    <a href="../pages/pages-audit_registry.html" class="nav-link is-current">Audit Registry</a>
+                    <a href="../pages/pages-security.html" class="nav-link">Security</a>
+                    <a href="../pages/auth-login.html" class="nav-link">Sign In</a>
+                    <a href="../pages/auth-register.html" class="nav-link register-btn">Register</a>
+                            </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Switch -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                
+
+                <!-- Mobile Navigation Menu Toggle -->
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle-btn" aria-label="Toggle Navigation Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div id="mobile-drawer" class="mobile-drawer-overlay">
+        <div class="mobile-drawer-card">
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Navigation Menu</span>
+                <button id="mobile-drawer-close" class="mobile-drawer-close-btn" aria-label="Close Menu">&times;</button>
+            </div>
+            
+            <nav class="mobile-drawer-links">
+                                    <a href="../pages/auth-login.html" class="mobile-drawer-item">Login</a>
+                    <a href="../pages/auth-register.html" class="mobile-drawer-item mobile-drawer-register-btn">Register</a>
+                            </nav>
+        </div>
+    </div>
+
+            <!-- Main Container -->
+        <main id="main-content" class="app-main container">
+    
+<div class="container" style="padding: 36px 20px 56px; max-width: 960px; margin: 0 auto;">
+    <div class="surface-card" style="padding: 32px;">
+        <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); padding-bottom: 18px;">
+            <span style="width:48px;height:48px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;background:var(--neo-bg);box-shadow:var(--neo-inset-sm);color:rgb(var(--color-primary-rgb));"><svg class="uemp-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <div>
+                <h1 style="font-size: 26px; margin: 0;">Cryptographic Audit Registry</h1>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin: 4px 0 0;">Public Verification, Merkle Bulletin Board &amp; End-to-End Verifiability Protocol</p>
+            </div>
+        </div>
+
+        <div style="font-size: 14px; line-height: 1.7; color: var(--text-secondary);">
+            <h3 style="color: rgb(var(--color-primary-rgb)); font-size: 16.5px; margin: 18px 0 8px;">1. End-to-End Ballot Verifiability</h3>
+            <p>Upon casting a ballot, every voter receives a unique 64-character hexadecimal receipt token. That token proves ballot inclusion in the election tally without storing any link between voter identity and candidate choice.</p>
+
+            <div style="margin: 18px 0; padding: 18px 20px; border-radius: 16px; background: var(--neo-bg); box-shadow: var(--neo-inset-sm); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+                <div>
+                    <strong style="color: var(--text-primary);">Verify Your Ballot Receipt</strong>
+                    <div style="font-size: 12.5px; color: var(--text-muted);">Check inclusion using your 64-character receipt token</div>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <a href="../pages/auth-verify_receipt.html" class="btn btn-primary" style="font-size: 13px;">Open Ballot Verifier</a>
+                    <a href="../pages/api-v1.html" class="btn btn-secondary" style="font-size: 13px;" target="_blank" rel="noopener">OpenAPI 3.1 Spec</a>
+                </div>
+            </div>
+
+            <h3 style="color: rgb(var(--color-primary-rgb)); font-size: 16.5px; margin: 26px 0 10px;">2. Published Merkle Roots (Bulletin Board)</h3>
+                            <div style="overflow-x:auto; border-radius: 14px; box-shadow: var(--neo-inset-sm); padding: 8px;">
+                    <table class="api-table" style="width:100%;">
+                        <thead>
+                            <tr><th>Election</th><th>University</th><th>Leaves</th><th>Merkle Root (SHA-256)</th><th>Published</th><th>Action</th></tr>
+                        </thead>
+                        <tbody>
+                                                            <tr>
+                                    <td><strong></strong></td>
+                                    <td><code>gub</code></td>
+                                    <td class="tabular-nums">518</td>
+                                    <td><code style="font-size:11.5px;" title="7a4c9f8e12b0d354f6c821a9e04d7b3c5f1a82e6d94c70b21e5a3f8d6c4b9021">7a4c9f8e12b0d354f6…</code></td>
+                                    <td class="tabular-nums" style="font-size:12px;">Dec 30, 2026 17:42</td>
+                                    <td>
+                                        <button type="button" class="btn btn-secondary" style="padding:4px 10px;font-size:11.5px;" onclick="window.uempCopyText && window.uempCopyText("7a4c9f8e12b0d354f6c821a9e04d7b3c5f1a82e6d94c70b21e5a3f8d6c4b9021", 'Merkle root copied')">Copy</button>
+                                        <a href="../pages/pages-audit_registry.html" class="auth-link" style="font-size:12px;margin-left:6px;" target="_blank" rel="noopener">JSON</a>
+                                    </td>
+                                </tr>
+                                                    </tbody>
+                    </table>
+                </div>
+            
+            <h3 style="color: rgb(var(--color-primary-rgb)); font-size: 16.5px; margin: 26px 0 8px;">3. Immutable Audit Trails</h3>
+            <p>Every administrative action, state transition, application review, and session event appends an entry to <code>audit_logs</code> capturing timestamp, client IP, tenant context, and action code.</p>
+        </div>
+
+        <div style="margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <a href="../pages/api-v1.html" class="auth-link" style="font-size: 13px;">Public API Explorer &rarr;</a>
+            <a href="../index.html" class="btn btn-secondary" style="font-size: 12.5px;">Back to Home</a>
+        </div>
+    </div>
+</div>
+</main>
+
+    <!-- Structured Footer v4 -->
+    <footer class="app-footer-v4">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="../assets/images/logo.png" alt="UEMP" style="height: 30px; width: auto; border-radius: 6px;">
+                        <span style="font-family: var(--font-heading); font-weight: 800; font-size: 16px; color: var(--text-primary); letter-spacing: -0.01em;">UEMP</span>
+                    </div>
+                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; max-width: 340px; margin: 0;">
+                        University Election Management Platform — verifiable, anonymous, multi-tenant digital elections built for academic institutions.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Platform</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/auth-login.html">Student Portal</a>
+                        <a href="../pages/auth-register.html">Student Registration</a>
+                        <a href="../pages/auth-login.html">Staff &amp; Admin</a>
+                        <a href="../pages/auth-verify_receipt.html">Receipt Verifier</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Integrity</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-audit_registry.html">Audit Registry</a>
+                        <a href="../pages/pages-security.html">Security Architecture</a>
+                        <a href="../pages/api-v1.html">Public API</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">Legal</div>
+                    <div class="footer-col-links">
+                        <a href="../pages/pages-privacy_policy.html">Privacy Policy</a>
+                        <a href="../pages/pages-terms.html">Terms of Service</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 UEMP. All rights reserved by MD. MOHIT JAHAN SHUVO.</span>
+                <span>UTC+6 · Asia/Dhaka</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Javascript files -->
+    <script src="../assets/js/main.js"></script>
+    
+    <script>window.UEMP_PROTO_PREFIX = "..\/";</script><script src="../demo/prototype-bridge.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "id": "uemp-portal",
+  "short_name": "UEMP",
+  "name": "University Election Management Platform",
+  "description": "Secure, digital, and anonymous voting platform for university elections.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0F19",
+  "theme_color": "#1E3A8A",
+  "icons": [
+    {
+      "src": "/assets/images/logo_192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/images/logo_512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Sign In",
+      "url": "/auth/login",
+      "description": "Open the UEMP sign-in page"
+    },
+    {
+      "name": "Verify Receipt",
+      "url": "/auth/verify_receipt",
+      "description": "Verify a ballot receipt token"
+    }
+  ]
+}

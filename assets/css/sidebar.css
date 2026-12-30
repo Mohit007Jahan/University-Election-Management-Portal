@@ -1,0 +1,158 @@
+/* ==========================================================================
+   UEMP STAFF SIDEBAR — SCULPTED NEUMORPHISM (SOFT UI)
+   ========================================================================== */
+
+.uemp-shell {
+    display: grid;
+    grid-template-columns: 244px minmax(0, 1fr);
+    min-height: calc(100vh - 68px);
+    max-width: 1480px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 0 24px;
+    gap: 32px;
+}
+
+.uemp-sidebar {
+    position: sticky;
+    top: 84px;
+    align-self: start;
+    max-height: calc(100vh - 104px);
+    overflow-y: auto;
+    background: linear-gradient(145deg, var(--neo-grad-light), var(--neo-grad-dark));
+    border: 1px solid var(--neo-edge);
+    border-radius: 20px;
+    padding: 18px 14px;
+    margin: 20px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: var(--neo-raised);
+}
+
+.uemp-sidebar-brand {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--neo-bg);
+    box-shadow: var(--neo-inset-sm);
+}
+
+.uemp-sidebar-kicker {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgb(var(--color-primary-rgb));
+    margin-bottom: 3px;
+}
+
+.uemp-sidebar-tenant {
+    font-family: var(--font-heading);
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+.uemp-sidebar-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.uemp-sidebar-group-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--text-muted);
+    padding: 0 8px 2px;
+}
+
+.uemp-sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: box-shadow 0.14s ease, color 0.14s ease;
+    white-space: nowrap;
+}
+
+.uemp-sidebar-link:hover {
+    box-shadow: var(--neo-raised-xs);
+    border-color: var(--neo-edge);
+    color: rgb(var(--color-primary-rgb));
+}
+
+.uemp-sidebar-link.is-active {
+    background: var(--neo-bg);
+    box-shadow: var(--neo-inset-sm);
+    color: rgb(var(--color-primary-rgb));
+    border-color: transparent;
+}
+
+.uemp-sidebar-footer {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.uemp-shell > main.app-main {
+    max-width: 100% !important;
+    padding: 20px 0 44px !important;
+    margin: 0 !important;
+    min-width: 0;
+}
+
+.uemp-shell > main.app-main .admin-wrapper {
+    max-width: 100%;
+    padding-top: 0;
+}
+
+@media (max-width: 992px) {
+    .uemp-shell {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 0 14px;
+    }
+
+    .uemp-sidebar {
+        position: static;
+        max-height: none;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 8px;
+        padding: 10px;
+        margin: 14px 0 4px;
+        scrollbar-width: thin;
+    }
+
+    .uemp-sidebar-brand,
+    .uemp-sidebar-group-label,
+    .uemp-sidebar-footer {
+        display: none;
+    }
+
+    .uemp-sidebar-group {
+        flex-direction: row;
+        gap: 6px;
+    }
+
+    .uemp-sidebar-link {
+        padding: 7px 12px;
+        font-size: 12.5px;
+    }
+}
