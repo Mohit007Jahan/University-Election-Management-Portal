@@ -1,10 +1,14 @@
 # 🏛️ University Election Management Platform (UEMP)
 
 [![PHP Version](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net)
+[![Live Demo](https://img.shields.io/badge/Live%20Prototype-GitHub%20Pages-0F766E?style=for-the-badge&logo=githubpages&logoColor=white)](https://mohit007jahan.github.io/University-Election-Management-Portal/)
 [![Database](https://img.shields.io/badge/Database-PostgreSQL%2014%2B%20%7C%20Supabase-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1.0-6BA539?style=for-the-badge&logo=openapiinitiative&logoColor=white)](docs/API_REFERENCE.md)
 [![UI System](https://img.shields.io/badge/UI-Neumorphism%20Soft%20UI-1D4E89?style=for-the-badge)](docs/ARCHITECTURE.md#8-frontend-architecture--pwa)
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary%20%7C%20All%20Rights%20Reserved-F43F5E?style=for-the-badge)](LICENSE)
+
+> **🚀 Live Interactive Prototype (No Login Required):** **[https://mohit007jahan.github.io/University-Election-Management-Portal/](https://mohit007jahan.github.io/University-Election-Management-Portal/)**
+> Click through **37 real UEMP views** (Public, Student Voting Booth, University Admin, Election Commissioner & Super Admin) rendered as a static `gh-pages` preview using demo data — zero password or backend needed.
 
 > **Multi-Tenant, Security-Hardened Digital Electoral Platform for Higher Education Institutions** — zero external PHP runtime dependencies, PostgreSQL / Supabase storage, explicit SQLite dev mode, encrypted transactional email (Brevo / Gmail / Outlook / Resend), RFC 6238 TOTP MFA, anonymized ballot receipts with a Merkle-root bulletin board, and a Public Read-Only REST API (`OpenAPI 3.1.0`).
 
@@ -23,7 +27,6 @@
 | **[`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md)** | Contributors | Coding invariants, step-by-step recipes (routes, migrations, capabilities, settings, i18n, icons), Windows/PowerShell tips & testing guide. |
 | **[`docs/INCIDENT_RUNBOOK.md`](docs/INCIDENT_RUNBOOK.md)** | Ops On-Call | Election-day playbooks for DB outages, tally anomalies, email failures, MFA lockouts, `APP_KEY` rotation, and post-election archiving. |
 | **[`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md)** | Everyone | Symptom → cause → fix table for Supabase/SSL, SMTP errors, CSRF/sessions, uploads, CSV, PWA cache & Windows XAMPP. |
-| **[`Update.txt`](Update.txt)** | Maintainers | Chronological audit & phase-by-phase engineering history. |
 
 ---
 
