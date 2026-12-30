@@ -8,9 +8,9 @@
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary%20%7C%20All%20Rights%20Reserved-F43F5E?style=for-the-badge)](LICENSE)
 
 > **🚀 Live Interactive Prototype (No Login Required):** **[https://mohit007jahan.github.io/University-Election-Management-Portal/](https://mohit007jahan.github.io/University-Election-Management-Portal/)**
-> Click through **37 real UEMP views** (Public, Student Voting Booth, University Admin, Election Commissioner & Super Admin) rendered as a static `gh-pages` preview using demo data — zero password or backend needed.
+> Click through **real UEMP views** (Public, Student Voting Booth, University Admin, Election Commissioner & Super Admin) rendered as a static `gh-pages` preview using demo data — zero password or backend needed.
 
-> **Multi-Tenant, Security-Hardened Digital Electoral Platform for Higher Education Institutions** — zero external PHP runtime dependencies, PostgreSQL / Supabase storage, explicit SQLite dev mode, encrypted transactional email (Brevo / Gmail / Outlook / Resend), RFC 6238 TOTP MFA, anonymized ballot receipts with a Merkle-root bulletin board, and a Public Read-Only REST API (`OpenAPI 3.1.0`).
+> **Multi-Tenant, Security-Hardened Digital Electoral Platform for Higher Education Institutions** — zero external PHP runtime dependencies, PostgreSQL / Supabase storage, explicit SQLite dev mode, encrypted transactional email, RFC 6238 TOTP MFA, anonymized ballot receipts with a Merkle-root bulletin board, and a Public Read-Only REST API (`OpenAPI 3.1.0`).
 
 ---
 
