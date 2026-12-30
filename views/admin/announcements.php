@@ -31,13 +31,13 @@ $success_msg = $_GET['success'] ?? '';
 <!-- Alerts -->
 <?php if (!empty($error_msg)): ?>
     <div class="auth-status status-error" style="margin-bottom: 24px; padding: 14px 20px; border-radius: 8px; display: flex; align-items: center; gap: 10px; background: rgba(239, 68, 68, 0.1); color: rgb(239, 68, 68); border: 1px solid rgba(239, 68, 68, 0.2);">
-        <span>❌ <?php echo esc(str_replace('_', ' ', $error_msg)); ?></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><?= uemp_icon('x-circle', 16) ?> <?php echo esc(str_replace('_', ' ', $error_msg)); ?></span>
     </div>
 <?php endif; ?>
 
 <?php if (!empty($success_msg)): ?>
     <div class="auth-status status-success" style="margin-bottom: 24px; padding: 14px 20px; border-radius: 8px; display: flex; align-items: center; gap: 10px; background: rgba(16, 185, 129, 0.1); color: rgb(16, 185, 129); border: 1px solid rgba(16, 185, 129, 0.2);">
-        <span>✅ <?php echo esc(str_replace('_', ' ', $success_msg)); ?></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><?= uemp_icon('check-circle', 16) ?> <?php echo esc(str_replace('_', ' ', $success_msg)); ?></span>
     </div>
 <?php endif; ?>
 
@@ -56,7 +56,7 @@ $success_msg = $_GET['success'] ?? '';
 
             <div class="form-group" style="margin-bottom: 0;">
                 <label for="type" class="form-label">Type / Category</label>
-                <select name="type" id="type" class="form-input" style="background: rgba(0,0,0,0.25); cursor: pointer; color: var(--text-primary); outline: none;">
+                <select name="type" id="type" class="form-input">
                     <option value="general">General News</option>
                     <option value="election">Election Update</option>
                     <option value="reminder">Poll Reminder</option>
@@ -101,7 +101,7 @@ $success_msg = $_GET['success'] ?? '';
                                 <?php echo esc($ann['type']); ?>
                             </span>
                             
-                            <form action="<?= url('/admin/delete_announcement') ?>" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this announcement?');">
+                            <form action="<?= url('/admin/delete_announcement') ?>" method="POST" data-confirm="Are you sure you want to permanently delete this announcement?" data-confirm-title="Delete Announcement" data-confirm-type="danger">
                                 <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                 <input type="hidden" name="announcement_id" value="<?php echo $ann['id']; ?>">
                                 <button type="submit" style="background: none; border: none; color: rgb(239, 68, 68); font-size: 18px; cursor: pointer; padding: 0 4px; line-height: 1;">&times;</button>

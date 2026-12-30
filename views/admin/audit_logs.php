@@ -28,11 +28,11 @@ $extra_css = ['admin'];
 
 <!-- Filters Bar -->
 <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-bottom: 32px; box-shadow: var(--shadow-sm);">
-    <form action="/admin/audit_logs" method="GET" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; width: 100%;">
+    <form action="<?= url('/admin/audit_logs') ?>" method="GET" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; width: 100%;">
         <div style="display: flex; flex-wrap: wrap; gap: 16px; flex-grow: 1; max-width: 700px;">
-            <input type="text" name="search" value="<?php echo esc($search); ?>" placeholder="Search student ID, name, or log details..." style="flex-grow: 1; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 8px; font-size: 14px; outline: none;">
+            <input type="text" name="search" class="form-input" value="<?php echo esc($search); ?>" placeholder="Search student ID, name, or log details..." style="flex-grow: 1; padding: 8px 14px; font-size: 13.5px; min-width: 220px;">
             
-            <select name="action_filter" style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 8px; font-size: 14px; cursor: pointer; outline: none;">
+            <select name="action_filter" class="form-input" style="width: auto; padding: 8px 14px; font-size: 13.5px; cursor: pointer;">
                 <option value="">All Actions</option>
                 <?php foreach ($actions_list as $action_name): ?>
                     <option value="<?php echo esc($action_name); ?>" <?php echo $action_filter === $action_name ? 'selected' : ''; ?>>
@@ -43,7 +43,7 @@ $extra_css = ['admin'];
         </div>
 
         <div style="display: flex; gap: 12px;">
-            <a href="/admin/audit_logs" class="btn btn-secondary" style="padding: 8px 16px; font-size: 14px; text-decoration: none;">Clear</a>
+            <a href="<?= url('/admin/audit_logs') ?>" class="btn btn-secondary" style="padding: 8px 16px; font-size: 14px; text-decoration: none;">Clear</a>
             <button type="submit" class="btn btn-primary" style="padding: 8px 20px; font-size: 14px; font-weight: 600;">Filter Logs</button>
         </div>
     </form>
@@ -79,7 +79,7 @@ $extra_css = ['admin'];
                             <?php endif; ?>
                         </td>
                         <td style="padding: 16px;">
-                            <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; border: 1px solid currentColor;
+                            <span style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; display: inline-block;
                                 <?php
                                 if (strpos($log['action'], 'failed') !== false || strpos($log['action'], 'reject') !== false || strpos($log['action'], 'block') !== false) {
                                     echo 'background: rgba(239, 68, 68, 0.1); color: rgb(239, 68, 68);';
@@ -115,11 +115,11 @@ $extra_css = ['admin'];
                 </span>
                 <div style="display: flex; gap: 8px;">
                     <?php if ($page > 1): ?>
-                        <a href="/admin/audit_logs?page=<?php echo $page - 1; ?>&search=<?php echo urlencode($search); ?>&action_filter=<?php echo urlencode($action_filter); ?>" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px; text-decoration: none; border-radius: 6px;">Previous</a>
+                        <a href="<?= url('/admin/audit_logs?page=' . ($page - 1) . '&search=' . urlencode($search) . '&action_filter=' . urlencode($action_filter)) ?>" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px; text-decoration: none; border-radius: 6px;">Previous</a>
                     <?php endif; ?>
 
                     <?php if ($page < $total_pages): ?>
-                        <a href="/admin/audit_logs?page=<?php echo $page + 1; ?>&search=<?php echo urlencode($search); ?>&action_filter=<?php echo urlencode($action_filter); ?>" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px; text-decoration: none; border-radius: 6px;">Next</a>
+                        <a href="<?= url('/admin/audit_logs?page=' . ($page + 1) . '&search=' . urlencode($search) . '&action_filter=' . urlencode($action_filter)) ?>" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px; text-decoration: none; border-radius: 6px;">Next</a>
                     <?php endif; ?>
                 </div>
             </div>

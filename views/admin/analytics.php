@@ -29,9 +29,9 @@ $extra_css = ['admin'];
 
 <!-- Selection Bar -->
 <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 16px; box-shadow: var(--shadow-sm);">
-    <form action="/admin/analytics" method="GET" style="display: flex; align-items: center; gap: 12px;">
+    <form action="<?= url('/admin/analytics') ?>" method="GET" style="display: flex; align-items: center; gap: 12px;">
         <label for="election_id" style="font-size: 14px; font-weight: 600; color: var(--text-secondary);">Select Election:</label>
-        <select name="election_id" id="election_id" onchange="this.form.submit()" style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 8px; font-size: 14px; cursor: pointer; outline: none;">
+        <select name="election_id" id="election_id" onchange="this.form.submit()" class="form-input" style="width: auto; padding: 8px 14px; font-size: 13.5px; cursor: pointer;">
             <?php foreach ($elections as $elec): ?>
                 <option value="<?php echo $elec['id']; ?>" <?php echo $elec['id'] == $selected_election_id ? 'selected' : ''; ?>>
                     <?php echo esc($elec['title']); ?> (<?php echo esc(ucwords(str_replace('_', ' ', $elec['status']))); ?>)

@@ -19,9 +19,12 @@ class ElectionController {
      */
     public function index(): void {
         AuthMiddleware::handle();
-        
-        $page_title = 'Elections List';
-        require_once dirname(__DIR__) . '/views/index.php';
+        if (has_role('student')) {
+            header('Location: ' . url('/user/voting_booth'));
+        } else {
+            header('Location: ' . url('/admin/election_management'));
+        }
+        exit;
     }
 
     /**
@@ -50,6 +53,10 @@ class ElectionController {
             header('Location: ' . url('/admin/election_management?error=missing_fields'));
             exit;
         }
+        if (!Election::hasValidWindow($start_time, $end_time)) {
+            header('Location: ' . url('/admin/election_management?error=invalid_time_window'));
+            exit;
+        }
 
         $election_data = [
             'university_id' => $_SESSION['university_id'],
@@ -73,27 +80,36 @@ class ElectionController {
     }
 
     /**
-     * Transition election lifecycle status.
-     * 
-     * @param int $election_id
-     * @param string $status
+     * Transition election lifecycle status (POST + CSRF required).
      */
-    public function transition(int $election_id, string $status): void {
-        AdminMiddleware::handle();
+    public function transition(): void {
+        AdminMiddleware::handle('elections.transition');
 
-        $allowed_statuses = ['draft', 'registration_open', 'candidate_application', 'candidate_verification', 'campaign_period', 'voting_period', 'result_verification', 'result_publication', 'archive'];
-        if (!in_array($status, $allowed_statuses)) {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf_token($_POST['csrf_token'] ?? '')) {
+            header('Location: ' . url('/admin/election_management?error=invalid_request'));
+            exit;
+        }
+
+        $election_id = (int)($_POST['election_id'] ?? 0);
+        $status = trim((string)($_POST['status'] ?? ''));
+
+        if ($election_id <= 0 || $status === 'result_publication' || !array_key_exists($status, Election::ALLOWED_TRANSITIONS)) {
             header('Location: ' . url('/admin/election_management?error=invalid_status'));
             exit;
         }
 
+        $uni_id = (int)($_SESSION['university_id'] ?? 0);
         $election = Election::findById($election_id);
-        if (!$election || $election['university_id'] !== $_SESSION['university_id']) {
+        if (!$election || $uni_id <= 0 || (int)$election['university_id'] !== $uni_id) {
             header('Location: ' . url('/admin/election_management?error=election_not_found'));
             exit;
         }
+        if (!Election::canTransition((string)$election['status'], $status)) {
+            header('Location: ' . url('/admin/election_management?error=invalid_transition'));
+            exit;
+        }
 
-        $updated = Election::updateStatus($election_id, $status);
+        $updated = Election::updateStatus($election_id, $status, $uni_id);
 
         if ($updated) {
             log_audit('election_status_changed', "Transitioned Election ID $election_id to '$status'", $_SESSION['university_id'], $_SESSION['user_id']);

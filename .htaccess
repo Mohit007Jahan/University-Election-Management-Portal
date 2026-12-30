@@ -5,23 +5,46 @@
 # Disable directory listing
 Options -Indexes
 
-# Prevent folder sniffing for scripts
+# Prevent folder sniffing and baseline clickjacking protection
+# (CSP, Referrer-Policy, Permissions-Policy, COOP/CORP, HSTS are set by index.php)
 <IfModule mod_headers.c>
-    Header set X-Content-Type-Options "nosniff"
-    Header set X-Frame-Options "SAMEORIGIN"
-    Header set X-XSS-Protection "1; mode=block"
-    Header set Referrer-Policy "no-referrer-when-downgrade"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
 </IfModule>
+
+# Block direct access to dotfiles (.git, .env, .htaccess, etc.)
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Deny,Allow
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Block direct access to sensitive root/config/data/doc files
+<FilesMatch "(?i)(\.(env|sql|sqlite|sqlite3|db|log|bak|lock|ini|sh|py|md)|^(credentials\.txt|Update\.txt|debug_.*\.txt|LICENSE|composer\.(json|lock)))$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Deny,Allow
+        Deny from all
+    </IfModule>
+</FilesMatch>
 
 # URL Rewriting
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    
-    # Exclude directories that exist physically
+
+    # Block direct HTTP access to internal application directories
+    RewriteRule ^(\.git|config|controllers|models|middleware|services|views|tests|storage|Logo)(/|$) - [F,L,NC]
+
+    # Exclude physical public files/directories that still exist
     RewriteCond %{REQUEST_FILENAME} !-d
-    # Exclude files that exist physically
     RewriteCond %{REQUEST_FILENAME} !-f
-    
+
     # Route all other requests to index.php
     RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
 </IfModule>

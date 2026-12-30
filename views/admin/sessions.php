@@ -31,13 +31,13 @@ $success_msg = $_GET['success'] ?? '';
 <!-- Alerts -->
 <?php if (!empty($error_msg)): ?>
     <div class="auth-status status-error" style="margin-bottom: 24px; padding: 14px 20px; border-radius: 8px; display: flex; align-items: center; gap: 10px; background: rgba(239, 68, 68, 0.1); color: rgb(239, 68, 68); border: 1px solid rgba(239, 68, 68, 0.2);">
-        <span>❌ <?php echo esc(str_replace('_', ' ', $error_msg)); ?></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><?= uemp_icon('x-circle', 16) ?> <?php echo esc(str_replace('_', ' ', $error_msg)); ?></span>
     </div>
 <?php endif; ?>
 
 <?php if (!empty($success_msg)): ?>
     <div class="auth-status status-success" style="margin-bottom: 24px; padding: 14px 20px; border-radius: 8px; display: flex; align-items: center; gap: 10px; background: rgba(16, 185, 129, 0.1); color: rgb(16, 185, 129); border: 1px solid rgba(16, 185, 129, 0.2);">
-        <span>✅ <?php echo esc(str_replace('_', ' ', $success_msg)); ?></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><?= uemp_icon('check-circle', 16) ?> <?php echo esc(str_replace('_', ' ', $success_msg)); ?></span>
     </div>
 <?php endif; ?>
 
@@ -86,7 +86,7 @@ $success_msg = $_GET['success'] ?? '';
                                     Current Session
                                 </span>
                             <?php else: ?>
-                                <form action="<?= url('/admin/revoke_session') ?>" method="POST" onsubmit="return confirm('Are you sure you want to terminate this active user session? The user will be instantly logged out.');" style="display: inline;">
+                                <form action="<?= url('/admin/revoke_session') ?>" method="POST" data-confirm="Are you sure you want to terminate this active user session? The user will be instantly logged out." data-confirm-title="Revoke Session" data-confirm-type="danger" style="display: inline;">
                                     <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                     <input type="hidden" name="session_id" value="<?php echo esc($sess['id']); ?>">
                                     <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12px; border-radius: 6px; font-weight: 600;">Revoke</button>

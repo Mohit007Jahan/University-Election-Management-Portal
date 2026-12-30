@@ -12,13 +12,12 @@ try {
     $db = Database::getInstance();
     echo "Starting test database cleanup...\n";
 
-    // 1. Delete backup logs created by mock users to prevent foreign key violations
+    // 1. Delete backup logs created by strictly-prefixed mock users (never broad %@test.com)
     $stmt_backup = $db->prepare("
         DELETE FROM backup_logs 
         WHERE created_by IN (
             SELECT id FROM users 
-            WHERE email LIKE '%@test.com' 
-               OR email LIKE 'mock_student%' 
+            WHERE email LIKE 'mock_student%' 
                OR student_id LIKE 'TEST_%' 
                OR student_id LIKE 'E2E_%'
         )
@@ -33,11 +32,10 @@ try {
     $uni_deleted = $stmt_uni->rowCount();
     echo "  Deleted $uni_deleted mock university records (and cascaded children).\n";
 
-    // 2. Delete leftovers in users table (just in case)
+    // 3. Delete strictly-prefixed leftovers in users table (preserves real seeded %@test.com accounts)
     $stmt_users = $db->prepare("
         DELETE FROM users 
-        WHERE email LIKE '%@test.com' 
-           OR email LIKE 'mock_student%' 
+        WHERE email LIKE 'mock_student%' 
            OR student_id LIKE 'TEST_%' 
            OR student_id LIKE 'E2E_%'
     ");

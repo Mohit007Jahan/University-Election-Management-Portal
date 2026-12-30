@@ -7,73 +7,49 @@
 if (!defined('UEMP_ALLOWED')) {
     exit('No direct script access allowed');
 }
-
-$sample_token = '8f9b2a7c4d1e0f3b5a7c9d1e3f5a7b9c1d3e5f7a9b1c3d5e7f9a1b3c5d7e9f1a';
 ?>
 
-<div class="container" style="padding: 40px 20px; max-width: 850px; margin: 0 auto;">
-    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 36px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);">
+<div class="container" style="padding: 40px 20px; max-width: 780px; margin: 0 auto;">
+    <div class="surface-card" style="padding: 36px;">
         
         <!-- Page Header -->
-        <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 28px; border-bottom: 1px solid var(--border-color); padding-bottom: 20px;">
-            <div style="width: 52px; height: 52px; background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 26px;">
-                🔍
+        <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); padding-bottom: 20px;">
+            <div style="width: 48px; height: 48px; background: rgba(37, 99, 235, 0.12); border: 1px solid rgba(37, 99, 235, 0.25); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #3B82F6; flex-shrink: 0;">
+                <?= uemp_icon('search', 22) ?>
             </div>
             <div>
-                <h1 style="font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 0;">Cryptographic Ballot Verifier</h1>
-                <p style="font-size: 13px; color: var(--text-muted); margin: 4px 0 0 0;">Verify your 64-character receipt token to confirm election inclusion without revealing your vote choices</p>
+                <h1 style="font-family: var(--font-heading); font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 0;">Cryptographic Ballot Verifier</h1>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin: 4px 0 0;">Verify your 64-character hexadecimal receipt token without revealing your vote choices.</p>
             </div>
-        </div>
-
-        <!-- Sample Test Token Box -->
-        <div style="background: rgba(16, 185, 129, 0.08); border: 1px dashed rgba(16, 185, 129, 0.35); border-radius: 10px; padding: 16px 20px; margin-bottom: 24px;">
-            <div style="font-size: 13px; font-weight: 700; color: #34d399; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                <span>🔑</span> Sample Active Test Receipt Token:
-            </div>
-            <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 10px;">
-                Click the button below to auto-fill the test receipt token inserted in your database:
-            </div>
-            <button type="button" id="btn-fill-sample" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; padding: 8px 14px; border-radius: 6px; font-family: monospace; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s ease; word-break: break-all; text-align: left; width: 100%;">
-                8f9b2a7c4d1e0f3b5a7c9d1e3f5a7b9c1d3e5f7a9b1c3d5e7f9a1b3c5d7e9f1a
-            </button>
         </div>
 
         <!-- Verification Form -->
-        <form id="verifier-form" onsubmit="handleReceiptVerification(event)" style="margin-bottom: 24px;">
+        <form id="verifier-form" onsubmit="handleReceiptVerification(event)" style="margin-bottom: 20px;">
             <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
 
-            <div class="form-group" style="margin-bottom: 20px;">
-                <label for="receipt_token_input" class="form-label" style="font-size: 13px; font-weight: 700; color: var(--text-primary);">Enter 64-Character Receipt Token</label>
-                <input type="text" id="receipt_token_input" class="form-input" placeholder="Paste 64-character token here (e.g. 8f9b2a7c4d...)" required style="letter-spacing: 1px; font-family: monospace; font-size: 14px; font-weight: 600; padding: 14px 16px;">
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="receipt_token_input" class="form-label">64-Character Receipt Token (Hex)</label>
+                <input type="text" id="receipt_token_input" class="form-input" placeholder="Paste 64-char hex token..." pattern="[A-Fa-f0-9]{64}" title="Enter exactly 64 hexadecimal characters (0–9, a–f)." maxlength="64" required style="letter-spacing: 0.5px; font-family: monospace; font-size: 13.5px; padding: 12px 14px;">
+                <small style="color: var(--text-muted); font-size: 12px; display: block; margin-top: 6px;">Rate-limited to 15 checks per 15 minutes per IP to protect registry integrity.</small>
             </div>
 
-            <button type="submit" id="btn-verify-submit" class="btn btn-primary btn-block" style="padding: 14px; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px;">
-                <span>🔍</span> Verify Ballot Receipt
-            </button>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="submit" id="btn-verify-submit" class="btn btn-primary" style="flex: 1;">Verify Ballot Receipt</button>
+                <button type="button" id="btn-print-receipt" onclick="window.print()" class="btn btn-secondary" style="display: none;">Print Result</button>
+            </div>
         </form>
 
         <!-- Live Result Box -->
         <div id="verifier-result-box" style="display: none;"></div>
 
+        <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; font-size: 13px;">
+            <a href="<?= url('/') ?>" class="auth-link">← Return Home</a>
+            <a href="<?= url(is_authenticated() ? '/user/results' : '/api/elections') ?>" class="auth-link"><?php echo is_authenticated() ? 'View Published Results →' : 'Public Elections API →'; ?></a>
+        </div>
     </div>
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const fillBtn = document.getElementById('btn-fill-sample');
-    const tokenInput = document.getElementById('receipt_token_input');
-
-    if (fillBtn && tokenInput) {
-        fillBtn.addEventListener('click', function() {
-            tokenInput.value = '<?= $sample_token ?>';
-            tokenInput.focus();
-            if (typeof UEMPToast !== 'undefined') {
-                UEMPToast.show('Sample Token Loaded', 'Test token copied into verification field.', 'info', 2500);
-            }
-        });
-    }
-});
-
 function handleReceiptVerification(e) {
     e.preventDefault();
     
@@ -90,7 +66,7 @@ function handleReceiptVerification(e) {
     }
 
     submitBtn.disabled = true;
-    submitBtn.innerHTML = '<span>⏳</span> Verifying Receipt Token...';
+    submitBtn.textContent = 'Verifying Receipt Token...';
 
     const formData = new FormData();
     formData.append('csrf_token', '<?php echo esc($csrf_token); ?>');
@@ -103,61 +79,93 @@ function handleReceiptVerification(e) {
     .then(response => response.json())
     .then(data => {
         submitBtn.disabled = false;
-        submitBtn.innerHTML = '<span>🔍</span> Verify Ballot Receipt';
+        submitBtn.textContent = 'Verify Ballot Receipt';
         resultBox.style.display = 'block';
+        resultBox.replaceChildren();
 
-        if (data.success) {
+        if (data.success && data.data) {
+            const printBtn = document.getElementById('btn-print-receipt');
+            if (printBtn) printBtn.style.display = 'inline-flex';
             const res = data.data;
-            const positionsHtml = res.positions.map(p => `<li style="margin-bottom: 4px;">• <strong>${p}</strong></li>`).join('');
+            const card = document.createElement('div');
+            card.style.cssText = 'background: rgba(16, 185, 129, 0.10); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 12px; padding: 24px; animation: modalPopIn 0.35s ease;';
 
-            resultBox.innerHTML = `
-                <div style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 12px; padding: 24px; animation: modalPopIn 0.35s ease;">
-                    <div style="display: flex; align-items: center; gap: 10px; color: #34d399; font-size: 16px; font-weight: 800; margin-bottom: 12px;">
-                        <span>✓</span> OFFICIAL BALLOT RECEIPT VERIFIED
-                    </div>
-                    <div style="font-size: 14px; color: #f8fafc; margin-bottom: 8px;">
-                        <strong>Election:</strong> ${res.election_title}
-                    </div>
-                    <div style="font-size: 13px; color: #cbd5e1; margin-bottom: 12px;">
-                        <strong>Positions Included in Ballot:</strong>
-                        <ul style="list-style: none; padding-left: 0; margin-top: 6px; color: #93c5fd;">
-                            ${positionsHtml}
-                        </ul>
-                    </div>
-                    <div style="font-size: 12px; color: var(--text-muted); border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; margin-top: 10px;">
-                        🛡️ <strong>Zero-Knowledge Anonymity Confirmed:</strong> Your ballot selection is securely recorded in the official tally while maintaining complete voter privacy.
-                    </div>
-                </div>
-            `;
+            const heading = document.createElement('div');
+            heading.style.cssText = 'display: flex; align-items: center; gap: 10px; color: #10B981; font-size: 16px; font-weight: 800; margin-bottom: 12px;';
+            heading.textContent = 'OFFICIAL BALLOT RECEIPT VERIFIED';
+
+            const elecRow = document.createElement('div');
+            elecRow.style.cssText = 'font-size: 14px; color: var(--text-primary); margin-bottom: 8px;';
+            const elecStrong = document.createElement('strong');
+            elecStrong.textContent = 'Election: ';
+            elecRow.appendChild(elecStrong);
+            elecRow.appendChild(document.createTextNode(String(res.election_title || '')));
+
+            const posWrap = document.createElement('div');
+            posWrap.style.cssText = 'font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;';
+            const posLabel = document.createElement('strong');
+            posLabel.textContent = 'Positions Included in Ballot:';
+            const ul = document.createElement('ul');
+            ul.style.cssText = 'list-style: none; padding-left: 0; margin-top: 6px; color: rgb(var(--color-primary-rgb));';
+            (Array.isArray(res.positions) ? res.positions : []).forEach(p => {
+                const li = document.createElement('li');
+                li.style.marginBottom = '4px';
+                const strong = document.createElement('strong');
+                strong.textContent = String(p);
+                li.appendChild(document.createTextNode('• '));
+                li.appendChild(strong);
+                ul.appendChild(li);
+            });
+            posWrap.appendChild(posLabel);
+            posWrap.appendChild(ul);
+
+            const note = document.createElement('div');
+            note.style.cssText = 'font-size: 12px; color: var(--text-muted); border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; margin-top: 10px;';
+            note.textContent = 'Inclusion confirmed in the official ballot registry.';
+
+            card.appendChild(heading);
+            card.appendChild(elecRow);
+            card.appendChild(posWrap);
+            card.appendChild(note);
+            resultBox.appendChild(card);
 
             if (typeof UEMPToast !== 'undefined') {
                 UEMPToast.show('Verified!', 'Ballot receipt found and verified.', 'success');
             }
         } else {
-            resultBox.innerHTML = `
-                <div style="background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 12px; padding: 20px; animation: modalPopIn 0.35s ease; color: #fb7185;">
-                    <div style="display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; margin-bottom: 6px;">
-                        <span>✕</span> Verification Failed
-                    </div>
-                    <div style="font-size: 13px;">${data.message || 'Receipt token not found in registry.'}</div>
-                </div>
-            `;
+            const errCard = document.createElement('div');
+            errCard.style.cssText = 'background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 12px; padding: 20px; animation: modalPopIn 0.35s ease; color: #fb7185;';
+            const errTitle = document.createElement('div');
+            errTitle.style.cssText = 'display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; margin-bottom: 6px;';
+            errTitle.textContent = 'Verification Failed';
+            const errMsg = document.createElement('div');
+            errMsg.style.fontSize = '13px';
+            errMsg.textContent = String(data.message || 'Receipt token not found in registry.');
+            errCard.appendChild(errTitle);
+            errCard.appendChild(errMsg);
+            resultBox.appendChild(errCard);
 
             if (typeof UEMPToast !== 'undefined') {
-                UEMPToast.show('Verification Failed', data.message || 'Token not found.', 'error');
+                UEMPToast.show('Verification Failed', String(data.message || 'Token not found.'), 'error');
             }
         }
     })
-    .catch(err => {
+    .catch(() => {
         submitBtn.disabled = false;
-        submitBtn.innerHTML = '<span>🔍</span> Verify Ballot Receipt';
+        submitBtn.textContent = 'Verify Ballot Receipt';
         resultBox.style.display = 'block';
-        resultBox.innerHTML = `
-            <div style="background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 12px; padding: 20px; color: #fb7185;">
-                <div style="font-weight: 800; font-size: 15px; margin-bottom: 4px;">✕ Network Error</div>
-                <div style="font-size: 13px;">An error occurred while verifying the receipt. Please try again.</div>
-            </div>
-        `;
+        resultBox.replaceChildren();
+        const errCard = document.createElement('div');
+        errCard.style.cssText = 'background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 12px; padding: 20px; color: #fb7185;';
+        const errTitle = document.createElement('div');
+        errTitle.style.cssText = 'font-weight: 800; font-size: 15px; margin-bottom: 4px;';
+        errTitle.textContent = 'Network Error';
+        const errMsg = document.createElement('div');
+        errMsg.style.fontSize = '13px';
+        errMsg.textContent = 'An error occurred while verifying the receipt. Please try again.';
+        errCard.appendChild(errTitle);
+        errCard.appendChild(errMsg);
+        resultBox.appendChild(errCard);
     });
 }
 </script>

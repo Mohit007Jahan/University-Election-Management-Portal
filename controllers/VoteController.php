@@ -53,54 +53,24 @@ class VoteController {
         }
 
         $election_id = (int)($_POST['election_id'] ?? 0);
-        $votes = $_POST['votes'] ?? []; // Array mapping position_id -> candidate_id
+        $votes = $_POST['votes'] ?? null;
 
-        if ($election_id === 0 || empty($votes)) {
+        if ($election_id <= 0 || !is_array($votes) || empty($votes)) {
             header('Location: ' . url('/user/voting_booth?error=empty_ballot'));
             exit;
         }
 
-        // Check if election is active
-        $election = Election::findById($election_id);
-        if (!$election || !in_array($election['status'], ['voting_period', 'active'])) {
-            header('Location: ' . url('/user/voting_booth?error=election_inactive'));
-            exit;
-        }
+        // Cast entire multi-position ballot atomically inside ONE DB transaction
+        $result = Vote::castBallot($election_id, (int)$_SESSION['user_id'], $votes);
 
-        // Check if user is eligible to vote in this election
-        if (!Election::isUserEligible($_SESSION['user_id'], $election_id)) {
-            header('Location: ' . url('/user/voting_booth?error=not_eligible'));
-            exit;
-        }
-
-        // Loop and cast anonymous votes
-        $receipts = [];
-        foreach ($votes as $position_id => $candidate_id) {
-            $position_id = (int)$position_id;
-            $candidate_id = (int)$candidate_id;
+        if ($result['ok'] && !empty($result['receipts'])) {
+            // Do NOT log per-vote user_id + exact timestamp into audit_logs (breaks timing correlation)
+            $_SESSION['latest_vote_receipts'] = $result['receipts'];
             
-            // Check double vote prevention
-            if (Vote::hasUserVoted($_SESSION['user_id'], $election_id, $position_id)) {
-                continue; // Skip already voted position to avoid transaction error
-            }
-
-            $receipt_token = Vote::castVote($election_id, $position_id, $candidate_id, $_SESSION['user_id']);
-            if ($receipt_token !== null) {
-                $receipts[$position_id] = $receipt_token;
-            }
-        }
-
-        if (!empty($receipts)) {
-            // Log audit check (just logs that user voted in the election, no details about choices)
-            log_audit('ballot_cast', "User cast anonymous ballot in Election ID $election_id", $_SESSION['university_id'], $_SESSION['user_id']);
-            
-            // Store receipt tokens in session temporarily to display to the user once on the confirmation page
-            $_SESSION['latest_vote_receipts'] = $receipts;
-            
-            // Redirect to confirmation/receipt page
             header('Location: ' . url('/user/profile?success=vote_recorded'));
         } else {
-            header('Location: ' . url('/user/voting_booth?error=vote_cast_failed'));
+            $err = $result['error'] !== '' ? $result['error'] : 'vote_cast_failed';
+            header('Location: ' . url('/user/voting_booth?error=' . urlencode($err)));
         }
         exit;
     }

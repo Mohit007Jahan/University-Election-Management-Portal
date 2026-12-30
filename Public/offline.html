@@ -4,9 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Offline | UEMP</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-base: #0B0F19;
@@ -16,7 +13,7 @@
             --text-secondary: #9CA3AF;
         }
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
             background-color: var(--bg-base);
             color: var(--text-primary);
             min-height: 100vh;
@@ -82,6 +79,8 @@
         }
         .btn {
             display: inline-block;
+            border: none;
+            cursor: pointer;
             background: linear-gradient(135deg, #2563EB, #1E3A8A);
             color: #FFFFFF;
             padding: 12px 24px;
@@ -110,7 +109,12 @@
         <div class="icon">📡</div>
         <h1>No Connection Detected</h1>
         <p>You are currently offline. Please check your internet connection or Wi-Fi network settings. Once back online, reload the election portal.</p>
-        <a href="javascript:window.location.reload();" class="btn">Retry Connection</a>
+        <button type="button" id="retry-btn" class="btn">Retry Connection</button>
     </div>
+    <script>
+        document.getElementById('retry-btn').addEventListener('click', function () {
+            window.location.reload();
+        });
+    </script>
 </body>
 </html>

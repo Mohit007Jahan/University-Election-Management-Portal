@@ -68,7 +68,11 @@ CREATE TABLE universities (
     logo VARCHAR(255),
     status VARCHAR(50) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT universities_slug_not_reserved CHECK (
+        LOWER(slug) ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'
+        AND LOWER(slug) <> ALL (ARRAY['admin','auth','superadmin','commissioner','user','users','candidate','candidates','election','elections','vote','votes','pages','assets','public','api','install','sw','health','favicon','login','logout','register','robots','sitemap','static','uploads','uemp','storage','config','controllers','models','middleware','services','views','tests','logo','manifest','offline'])
+    )
 );
 
 -- faculties table
@@ -110,7 +114,7 @@ CREATE TABLE users (
     role_id INT NOT NULL REFERENCES roles(id),
     status user_status NOT NULL DEFAULT 'pending',
     email_verified BOOLEAN NOT NULL DEFAULT FALSE,
-    commissioner_scope VARCHAR(50) DEFAULT 'university',
+    commissioner_scope VARCHAR(50) DEFAULT 'university' CHECK (commissioner_scope IN ('university','department','combined')),
     commissioner_departments TEXT DEFAULT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -128,12 +132,15 @@ CREATE TABLE elections (
     end_time TIMESTAMPTZ NOT NULL,
     status election_status NOT NULL DEFAULT 'draft',
     scope VARCHAR(50) NOT NULL DEFAULT 'university',
+    allowed_faculties TEXT,
     allowed_departments TEXT,
     allowed_batches TEXT,
     prevent_dummy_votes BOOLEAN NOT NULL DEFAULT TRUE,
     created_by INT NOT NULL REFERENCES users(id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT elections_valid_time_window CHECK (end_time > start_time),
+    CONSTRAINT elections_valid_scope CHECK (scope IN ('university','faculty','department','batch'))
 );
 
 -- positions table
@@ -143,7 +150,8 @@ CREATE TABLE positions (
     name VARCHAR(100) NOT NULL,
     minimum_vote_limit INT NOT NULL DEFAULT 1,
     maximum_vote_limit INT NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT positions_valid_vote_limits CHECK (minimum_vote_limit >= 0 AND maximum_vote_limit >= minimum_vote_limit AND maximum_vote_limit >= 1)
 );
 
 -- candidate_applications table
@@ -157,7 +165,8 @@ CREATE TABLE candidate_applications (
     status application_status NOT NULL DEFAULT 'pending',
     rejected_reason TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT unique_candidate_application UNIQUE (user_id, election_id, position_id)
 );
 
 -- candidates table
@@ -167,7 +176,9 @@ CREATE TABLE candidates (
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE,
     position_id INT NOT NULL REFERENCES positions(id) ON DELETE CASCADE,
-    votes_count INT NOT NULL DEFAULT 0
+    votes_count INT NOT NULL DEFAULT 0,
+    CONSTRAINT unique_candidate_entry UNIQUE (user_id, election_id, position_id),
+    CONSTRAINT unique_candidate_composite_key UNIQUE (id, position_id, election_id)
 );
 
 -- campaign_pages table
@@ -185,32 +196,34 @@ CREATE TABLE campaign_pages (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- vote_logs table (Prevents duplicate voting attempts, Voter Identity)
+-- vote_logs table (Prevents duplicate voting attempts, Voter Identity - UUIDv4 + coarsened UTC day bucket)
 CREATE TABLE vote_logs (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE,
     position_id INT NOT NULL REFERENCES positions(id) ON DELETE CASCADE,
-    voted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    voted_at TIMESTAMPTZ NOT NULL DEFAULT (DATE_TRUNC('day', CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'),
     CONSTRAINT unique_vote_prevention UNIQUE (user_id, election_id, position_id)
 );
 
--- vote_receipts table (Enables verification that a vote was logged anonymously)
+-- vote_receipts table (Keyed HMAC receipt hash - proves inclusion WITHOUT linking to candidate_id)
 CREATE TABLE vote_receipts (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE,
-    receipt_token VARCHAR(64) UNIQUE NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    receipt_hash VARCHAR(64) UNIQUE NOT NULL,
+    positions_summary TEXT,
+    created_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT (DATE_TRUNC('day', CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
 );
 
--- votes table (Decoupled anonymous storage - contains choice and receipt, NO user_id)
+-- votes table (Decoupled anonymous storage - UUIDv4, NO user_id, NO receipt_token)
 CREATE TABLE votes (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE,
     position_id INT NOT NULL REFERENCES positions(id) ON DELETE CASCADE,
     candidate_id INT NOT NULL REFERENCES candidates(id) ON DELETE CASCADE,
-    receipt_token VARCHAR(64) NOT NULL,
-    created_date DATE NOT NULL DEFAULT CURRENT_DATE
+    created_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    CONSTRAINT votes_candidate_race_fk FOREIGN KEY (candidate_id, position_id, election_id) REFERENCES candidates(id, position_id, election_id) ON DELETE CASCADE
 );
 
 -- audit_logs table (Security Event & System Logging)
@@ -222,6 +235,8 @@ CREATE TABLE audit_logs (
     details TEXT,
     ip_address VARCHAR(45) NOT NULL,
     user_agent VARCHAR(255),
+    prev_hash VARCHAR(64),
+    entry_hash VARCHAR(64),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -272,8 +287,11 @@ CREATE TABLE debate_events (
 -- password_resets table
 CREATE TABLE password_resets (
     id SERIAL PRIMARY KEY,
+    university_id INT REFERENCES universities(id) ON DELETE CASCADE,
     email VARCHAR(150) NOT NULL,
     token VARCHAR(64) UNIQUE NOT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    used_at TIMESTAMPTZ DEFAULT NULL,
     expires_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -302,6 +320,7 @@ CREATE TABLE admin_activity_logs (
 -- backup_logs table
 CREATE TABLE backup_logs (
     id SERIAL PRIMARY KEY,
+    university_id INT REFERENCES universities(id) ON DELETE SET NULL,
     file_name VARCHAR(255) NOT NULL,
     file_size INT NOT NULL,
     status backup_status NOT NULL,
@@ -317,23 +336,60 @@ CREATE TABLE settings (
     setting_value TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT unique_setting UNIQUE (university_id, setting_key)
+    CONSTRAINT unique_setting UNIQUE NULLS NOT DISTINCT (university_id, setting_key)
+);
+
+CREATE UNIQUE INDEX idx_settings_global_key ON settings (setting_key) WHERE university_id IS NULL;
+
+-- Scope junction tables (normalized FK replacements for legacy CSV columns)
+CREATE TABLE election_allowed_departments (
+    election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE,
+    department_id INT NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+    PRIMARY KEY (election_id, department_id)
+);
+
+CREATE TABLE election_allowed_batches (
+    election_id INT NOT NULL REFERENCES elections(id) ON DELETE CASCADE,
+    batch_id INT NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+    PRIMARY KEY (election_id, batch_id)
+);
+
+CREATE TABLE commissioner_departments (
+    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    department_id INT NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, department_id)
 );
 
 -- -----------------------------------------------------------------------------
 -- 4. CREATE DATABASE SEARCH INDEXES (PERFORMANCE TUNING)
 -- -----------------------------------------------------------------------------
-CREATE INDEX idx_universities_slug ON universities(slug);
 CREATE INDEX idx_users_student_id ON users(student_id);
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_status ON users(status);
+CREATE INDEX idx_users_uni_role_status ON users(university_id, role_id, status);
+CREATE INDEX idx_users_department_id ON users(department_id);
+CREATE INDEX idx_users_batch_id ON users(batch_id);
 CREATE INDEX idx_elections_status ON elections(status);
+CREATE INDEX idx_elections_uni_status ON elections(university_id, status);
 CREATE INDEX idx_elections_start_time ON elections(start_time);
+CREATE INDEX idx_positions_election_id ON positions(election_id);
+CREATE INDEX idx_candidates_election_position ON candidates(election_id, position_id);
 CREATE INDEX idx_candidate_applications_status ON candidate_applications(status);
-CREATE INDEX idx_votes_receipt_token ON votes(receipt_token);
+CREATE INDEX idx_cand_apps_election_status ON candidate_applications(election_id, status);
+CREATE INDEX idx_vote_logs_election_user ON vote_logs(election_id, user_id);
+CREATE INDEX idx_votes_election_pos_cand ON votes(election_id, position_id, candidate_id);
 CREATE INDEX idx_audit_logs_action ON audit_logs(action);
+CREATE INDEX idx_audit_logs_uni_created ON audit_logs(university_id, created_at DESC);
+CREATE INDEX idx_audit_logs_rate_limit ON audit_logs(ip_address, action, created_at);
 CREATE INDEX idx_messages_read ON messages(is_read);
+CREATE INDEX idx_messages_uni_recv_read ON messages(university_id, receiver_id, is_read);
+CREATE INDEX idx_messages_thread_created ON messages(sender_id, receiver_id, created_at DESC);
 CREATE INDEX idx_notifications_read ON notifications(is_read);
+CREATE INDEX idx_notifications_user_read_created ON notifications(user_id, is_read, created_at DESC);
+CREATE INDEX idx_sessions_user_id ON sessions(user_id);
+CREATE INDEX idx_sessions_last_activity ON sessions(last_activity);
+CREATE INDEX idx_announcements_uni_created ON announcements(university_id, created_at DESC);
+CREATE INDEX idx_debate_events_elec_date ON debate_events(election_id, event_date);
 
 -- -----------------------------------------------------------------------------
 -- 5. TRIGGER FUNCTIONS (AUTOMATION AND AUDITING)
@@ -359,17 +415,20 @@ CREATE TRIGGER set_timestamp BEFORE UPDATE ON settings FOR EACH ROW EXECUTE FUNC
 
 -- 2. Audit triggers (Automated db-level administrative auditing)
 
--- User Status Modification audit logger
+-- User Status Modification audit logger (attributes real actor via app.current_user_id)
 CREATE OR REPLACE FUNCTION log_user_status_change()
 RETURNS TRIGGER AS $$
+DECLARE
+    actor_id INT;
 BEGIN
     IF (OLD.status IS DISTINCT FROM NEW.status) THEN
+        actor_id := NULLIF(current_setting('app.current_user_id', true), '')::INT;
         INSERT INTO audit_logs (university_id, user_id, action, details, ip_address, user_agent)
         VALUES (
             NEW.university_id, 
-            NEW.id, 
+            actor_id, 
             'user_status_updated', 
-            'Status changed from ' || OLD.status || ' to ' || NEW.status, 
+            'Target user ' || NEW.id || ' status changed from ' || OLD.status || ' to ' || NEW.status, 
             '127.0.0.1', 
             'PostgreSQL Status Trigger'
         );
@@ -382,17 +441,20 @@ CREATE TRIGGER user_status_trigger
 AFTER UPDATE OF status ON users
 FOR EACH ROW EXECUTE FUNCTION log_user_status_change();
 
--- Election Status Transition audit logger
+-- Election Status Transition audit logger (attributes real actor via app.current_user_id)
 CREATE OR REPLACE FUNCTION log_election_status_change()
 RETURNS TRIGGER AS $$
+DECLARE
+    actor_id INT;
 BEGIN
     IF (OLD.status IS DISTINCT FROM NEW.status) THEN
+        actor_id := NULLIF(current_setting('app.current_user_id', true), '')::INT;
         INSERT INTO audit_logs (university_id, user_id, action, details, ip_address, user_agent)
         VALUES (
             NEW.university_id, 
-            NEW.created_by, 
+            actor_id, 
             'election_status_updated', 
-            'Election status changed from ' || OLD.status || ' to ' || NEW.status, 
+            'Election ' || NEW.id || ' status changed from ' || OLD.status || ' to ' || NEW.status, 
             '127.0.0.1', 
             'PostgreSQL Status Trigger'
         );
@@ -405,17 +467,20 @@ CREATE TRIGGER election_status_trigger
 AFTER UPDATE OF status ON elections
 FOR EACH ROW EXECUTE FUNCTION log_election_status_change();
 
--- Candidate Application Review audit logger
+-- Candidate Application Review audit logger (attributes real actor via app.current_user_id)
 CREATE OR REPLACE FUNCTION log_candidate_application_status_change()
 RETURNS TRIGGER AS $$
+DECLARE
+    actor_id INT;
 BEGIN
     IF (OLD.status IS DISTINCT FROM NEW.status) THEN
+        actor_id := NULLIF(current_setting('app.current_user_id', true), '')::INT;
         INSERT INTO audit_logs (university_id, user_id, action, details, ip_address, user_agent)
         VALUES (
             (SELECT university_id FROM users WHERE id = NEW.user_id),
-            NEW.user_id,
+            actor_id,
             'candidate_application_status_updated', 
-            'Candidacy status changed from ' || OLD.status || ' to ' || NEW.status || '. Reason: ' || COALESCE(NEW.rejected_reason, 'None'), 
+            'Application ' || NEW.id || ' (user ' || NEW.user_id || ') status changed from ' || OLD.status || ' to ' || NEW.status || '. Reason: ' || COALESCE(NEW.rejected_reason, 'None'), 
             '127.0.0.1', 
             'PostgreSQL Status Trigger'
         );

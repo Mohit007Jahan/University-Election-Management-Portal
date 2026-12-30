@@ -20,7 +20,12 @@ class CampaignPage {
     public static function findByCandidateId(int $candidate_id): ?array {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("SELECT * FROM campaign_pages WHERE candidate_id = :candidate_id LIMIT 1");
+            $stmt = $db->prepare("
+                SELECT id, candidate_id, banner, biography, experience, manifesto, achievements, vision, mission, created_at, updated_at
+                FROM campaign_pages
+                WHERE candidate_id = :candidate_id
+                LIMIT 1
+            ");
             $stmt->execute(['candidate_id' => $candidate_id]);
             $page = $stmt->fetch();
             return $page ?: null;

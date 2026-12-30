@@ -6,15 +6,24 @@
 
 define('UEMP_ALLOWED', true);
 define('INSTALL_LOCK_FILE', __DIR__ . '/config/install.lock');
+define('ENV_FILE', __DIR__ . '/.env');
 define('CONFIG_FILE', __DIR__ . '/config/app_config.php');
 
 // Start secure session for step state tracking
+ini_set('session.cookie_httponly', '1');
+ini_set('session.use_only_cookies', '1');
+ini_set('session.cookie_samesite', 'Lax');
+if ((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ||
+    (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')) {
+    ini_set('session.cookie_secure', '1');
+}
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
 // 1. Check if installer is already locked
 if (file_exists(INSTALL_LOCK_FILE)) {
+    http_response_code(403);
     die('<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
@@ -79,15 +88,23 @@ if (file_exists(INSTALL_LOCK_FILE)) {
         <span class="badge">SECURITY EXCEPTION</span>
         <h1>Installer is Locked</h1>
         <p>The University Election Management Platform (UEMP) has already been successfully installed and configured. To prevent unauthorized database resets, the installer is locked.</p>
-        <p>If you genuinely need to re-run this setup wizard, you must manually delete the lock file located at: <code style="color: #F59E0B; background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 4px; font-size: 13px;">config/install.lock</code></p>
+        <p>To protect your installation, remove <code style="color: #F59E0B; background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 4px; font-size: 13px;">install.php</code> from the web server after deployment.</p>
     </div>
 </body>
 </html>');
 }
 
-// Ensure installation step is initialized
+// Ensure installation step and CSRF token are initialized
 if (!isset($_SESSION['install_step'])) {
     $_SESSION['install_step'] = 1;
+}
+if (empty($_SESSION['install_csrf_token'])) {
+    $_SESSION['install_csrf_token'] = bin2hex(random_bytes(32));
+}
+$install_csrf_token = $_SESSION['install_csrf_token'];
+
+function verify_install_csrf(?string $token): bool {
+    return !empty($token) && !empty($_SESSION['install_csrf_token']) && hash_equals($_SESSION['install_csrf_token'], $token);
 }
 
 $error_message = '';
@@ -97,8 +114,8 @@ $success_message = '';
 function get_system_requirements() {
     return [
         'php_version' => [
-            'name' => 'PHP Version (7.4+)',
-            'met' => PHP_VERSION_ID >= 70400,
+            'name' => 'PHP Version (8.1+)',
+            'met' => PHP_VERSION_ID >= 80100,
             'details' => 'Current version is ' . PHP_VERSION
         ],
         'pdo' => [
@@ -112,9 +129,9 @@ function get_system_requirements() {
             'details' => 'Required for Cloud Supabase database connectivity'
         ],
         'config_writable' => [
-            'name' => 'Config File Writable',
-            'met' => is_writable(CONFIG_FILE),
-            'details' => 'config/app_config.php must be writable by the web server'
+            'name' => 'Environment File Writable',
+            'met' => (file_exists(ENV_FILE) && is_writable(ENV_FILE)) || (!file_exists(ENV_FILE) && is_writable(__DIR__)),
+            'details' => '.env (or project root to create it) must be writable by the web server'
         ],
         'uploads_writable' => [
             'name' => 'Uploads Directory Writable',
@@ -124,43 +141,99 @@ function get_system_requirements() {
     ];
 }
 
-// Helper to read current DB constants from app_config.php
+// Helper to safely read DB settings from .env (never echoes DB_PASS to HTML)
 function get_current_db_config() {
     $host = 'localhost';
     $port = '5432';
     $user = 'postgres';
     $pass = '';
     $name = 'postgres';
-    $sslmode = 'disable';
+    $sslmode = 'require';
 
-    if (file_exists(CONFIG_FILE)) {
-        $content = file_get_contents(CONFIG_FILE);
-        if (preg_match("/define\('DB_HOST',\s*'(.*?)'\);/", $content, $matches)) $host = $matches[1];
-        if (preg_match("/define\('DB_PORT',\s*'(.*?)'\);/", $content, $matches)) $port = $matches[1];
-        if (preg_match("/define\('DB_USER',\s*'(.*?)'\);/", $content, $matches)) $user = $matches[1];
-        if (preg_match("/define\('DB_PASS',\s*'(.*?)'\);/", $content, $matches)) $pass = $matches[1];
-        if (preg_match("/define\('DB_NAME',\s*'(.*?)'\);/", $content, $matches)) $name = $matches[1];
-        if (preg_match("/define\('DB_SSLMODE',\s*'(.*?)'\);/", $content, $matches)) $sslmode = $matches[1];
+    if (file_exists(ENV_FILE) && is_readable(ENV_FILE)) {
+        $lines = file(ENV_FILE, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+        foreach ($lines as $line) {
+            $t = trim($line);
+            if ($t === '' || $t[0] === '#' || strpos($t, '=') === false) continue;
+            [$k, $v] = explode('=', $t, 2);
+            $k = trim($k);
+            $v = trim($v);
+            if (strlen($v) >= 2 && $v[0] === "'" && $v[strlen($v) - 1] === "'") {
+                $v = str_replace("'\\''", "'", substr($v, 1, -1));
+            }
+            if ($k === 'DB_HOST') $host = $v;
+            elseif ($k === 'DB_PORT') $port = $v;
+            elseif ($k === 'DB_USER') $user = $v;
+            elseif ($k === 'DB_PASS') $pass = $v;
+            elseif ($k === 'DB_NAME') $name = $v;
+            elseif ($k === 'DB_SSLMODE') $sslmode = $v;
+        }
     }
 
     return compact('host', 'port', 'user', 'pass', 'name', 'sslmode');
 }
 
-// Helper to write DB configuration back to app_config.php
+function env_quote_single(string $val): string {
+    return "'" . str_replace("'", "'\\''", str_replace(["\r", "\n", "\0"], '', $val)) . "'";
+}
+
+// Helper to write DB configuration safely to .env (no preg_replace or PHP code injection)
 function write_db_config($host, $port, $user, $pass, $name, $sslmode) {
-    if (!file_exists(CONFIG_FILE) || !is_writable(CONFIG_FILE)) {
-        return false;
+    $allowed_ssl = ['require', 'verify-ca', 'verify-full', 'prefer', 'disable'];
+    if (!in_array($sslmode, $allowed_ssl, true)) {
+        $sslmode = 'require';
+    }
+    $port_num = max(1, min(65535, (int)$port));
+
+    $updates = [
+        'DB_DRIVER'  => 'pgsql',
+        'DB_HOST'    => env_quote_single((string)$host),
+        'DB_PORT'    => (string)$port_num,
+        'DB_USER'    => env_quote_single((string)$user),
+        'DB_PASS'    => env_quote_single((string)$pass),
+        'DB_NAME'    => env_quote_single((string)$name),
+        'DB_SSLMODE' => $sslmode,
+    ];
+
+    $existing = [];
+    if (file_exists(ENV_FILE)) {
+        $existing = file(ENV_FILE, FILE_IGNORE_NEW_LINES) ?: [];
+    } else {
+        $updates['APP_ENV'] = 'production';
+        $updates['APP_DEBUG'] = 'false';
+        $updates['APP_KEY'] = bin2hex(random_bytes(32));
     }
 
-    $content = file_get_contents(CONFIG_FILE);
-    $content = preg_replace("/define\('DB_HOST',\s*'.*?'\);/", "define('DB_HOST', '" . addslashes($host) . "');", $content);
-    $content = preg_replace("/define\('DB_PORT',\s*'.*?'\);/", "define('DB_PORT', '" . addslashes($port) . "');", $content);
-    $content = preg_replace("/define\('DB_USER',\s*'.*?'\);/", "define('DB_USER', '" . addslashes($user) . "');", $content);
-    $content = preg_replace("/define\('DB_PASS',\s*'.*?'\);/", "define('DB_PASS', '" . addslashes($pass) . "');", $content);
-    $content = preg_replace("/define\('DB_NAME',\s*'.*?'\);/", "define('DB_NAME', '" . addslashes($name) . "');", $content);
-    $content = preg_replace("/define\('DB_SSLMODE',\s*'.*?'\);/", "define('DB_SSLMODE', '" . addslashes($sslmode) . "');", $content);
+    $seen = [];
+    $out = [];
+    foreach ($existing as $line) {
+        $t = trim($line);
+        if ($t !== '' && $t[0] !== '#' && strpos($t, '=') !== false) {
+            $k = trim(explode('=', $t, 2)[0]);
+            if (array_key_exists($k, $updates)) {
+                $out[] = $k . '=' . $updates[$k];
+                $seen[$k] = true;
+                continue;
+            }
+        }
+        $out[] = $line;
+    }
+    foreach ($updates as $k => $v) {
+        if (!isset($seen[$k])) {
+            $out[] = $k . '=' . $v;
+        }
+    }
 
-    return file_put_contents(CONFIG_FILE, $content) !== false;
+    return file_put_contents(ENV_FILE, implode("\n", $out) . "\n", LOCK_EX) !== false;
+}
+
+function is_install_strong_password(string $password): bool {
+    $len = strlen($password);
+    if ($len < 8 || $len > 72) return false;
+    return preg_match('@[A-Z]@', $password)
+        && preg_match('@[a-z]@', $password)
+        && preg_match('@[0-9]@', $password)
+        && preg_match('@[^A-Za-z0-9\s]@', $password);
 }
 
 // Test database connection using custom settings
@@ -178,23 +251,21 @@ function test_db_connection($host, $port, $user, $pass, $name, $sslmode) {
     }
 }
 
-// Handle action submissions
+// Handle action submissions (CSRF + strict sequential step checks enforced)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
+    $step_now = (int)($_SESSION['install_step'] ?? 1);
 
-    // Step navigation actions
-    if ($action === 'next_step') {
-        $_SESSION['install_step'] = min(5, $_SESSION['install_step'] + 1);
-        header('Location: install.php');
-        exit;
+    if (!verify_install_csrf($_POST['csrf_token'] ?? '')) {
+        $error_message = 'Security token verification failed. Please reload the page and try again.';
     } elseif ($action === 'prev_step') {
-        $_SESSION['install_step'] = max(1, $_SESSION['install_step'] - 1);
+        $_SESSION['install_step'] = max(1, $step_now - 1);
         header('Location: install.php');
         exit;
     }
 
     // Step 1: Requirements validation
-    if ($action === 'verify_requirements') {
+    elseif ($action === 'verify_requirements' && $step_now === 1) {
         $reqs = get_system_requirements();
         $all_met = true;
         foreach ($reqs as $r) {
@@ -219,7 +290,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // Step 2: Configure & Test Database Connection
-    if ($action === 'configure_database') {
+    elseif ($action === 'configure_database' && $step_now === 2) {
         $host = trim($_POST['db_host'] ?? '');
         $port = trim($_POST['db_port'] ?? '5432');
         $user = trim($_POST['db_user'] ?? '');
@@ -231,14 +302,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Test connection first
             test_db_connection($host, $port, $user, $pass, $name, $sslmode);
             
-            // Save settings to app_config.php
+            // Save settings safely to .env
             if (write_db_config($host, $port, $user, $pass, $name, $sslmode)) {
                 $success_message = 'Database credentials verified and saved successfully!';
                 $_SESSION['install_step'] = 3;
                 header('Location: install.php');
                 exit;
             } else {
-                $error_message = 'Failed to write configurations to config/app_config.php. Check write permissions.';
+                $error_message = 'Failed to write configurations to .env. Check write permissions.';
             }
         } catch (Exception $e) {
             $error_message = 'Database Connection Failed: ' . $e->getMessage();
@@ -246,7 +317,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // Step 3: Run Database Schema Seeding
-    if ($action === 'initialize_database') {
+    elseif ($action === 'initialize_database' && $step_now === 3) {
         $db_config = get_current_db_config();
         try {
             $conn = test_db_connection($db_config['host'], $db_config['port'], $db_config['user'], $db_config['pass'], $db_config['name'], $db_config['sslmode']);
@@ -272,7 +343,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // Step 4: Create Administrator Account
-    if ($action === 'register_admin') {
+    elseif ($action === 'register_admin' && $step_now === 4) {
         $full_name = trim($_POST['admin_name'] ?? '');
         $student_id = trim($_POST['admin_student_id'] ?? '');
         $email = trim($_POST['admin_email'] ?? '');
@@ -281,10 +352,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (empty($full_name) || empty($student_id) || empty($email) || empty($password)) {
             $error_message = 'All fields are required to register the administrator.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error_message = 'Please enter a valid administrator email address.';
         } elseif ($password !== $confirm_pass) {
             $error_message = 'Passwords do not match.';
-        } elseif (strlen($password) < 8) {
-            $error_message = 'Administrator password must be at least 8 characters long.';
+        } elseif (!is_install_strong_password($password)) {
+            $error_message = 'Password must be 8-72 characters and include uppercase, lowercase, a number, and a special character.';
         } else {
             $db_config = get_current_db_config();
             try {
@@ -297,7 +370,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $role_id = $role ? $role['id'] : 1; // Fallback to 1 if not found (super_admin role ID)
                 
                 // Check if admin email or student ID already exists
-                $stmt = $conn->prepare("SELECT id FROM users WHERE email = :email OR student_id = :student_id LIMIT 1");
+                $stmt = $conn->prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(:email) OR student_id = :student_id LIMIT 1");
                 $stmt->execute(['email' => $email, 'student_id' => $student_id]);
                 if ($stmt->fetch()) {
                     throw new Exception('A user with this email or Student ID already exists.');
@@ -306,10 +379,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Hash the password (using standard PASSWORD_BCRYPT matching app config HASH_ALGORITHM)
                 $password_hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
                 
-                // Insert User (Assuming university_id = 1 is the seeded Green University of Bangladesh)
+                // Insert User using PostgreSQL RETURNING id
                 $insert_stmt = $conn->prepare("
                     INSERT INTO users (university_id, student_id, full_name, email, password_hash, role_id, status, email_verified)
                     VALUES (1, :student_id, :full_name, :email, :password_hash, :role_id, 'verified', TRUE)
+                    RETURNING id
                 ");
                 $insert_stmt->execute([
                     'student_id' => $student_id,
@@ -320,7 +394,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 // Create audit log for security record
-                $user_id = $conn->lastInsertId();
+                $user_id = (int)$insert_stmt->fetchColumn();
                 $audit_stmt = $conn->prepare("
                     INSERT INTO audit_logs (university_id, user_id, action, details, ip_address, user_agent)
                     VALUES (1, :user_id, 'admin_installation_setup', 'Default administrator profile registered via installer script', :ip, :ua)
@@ -328,7 +402,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $audit_stmt->execute([
                     'user_id' => $user_id,
                     'ip' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
-                    'ua' => $_SERVER['HTTP_USER_AGENT'] ?? 'Installer Process'
+                    'ua' => substr($_SERVER['HTTP_USER_AGENT'] ?? 'Installer Process', 0, 255)
                 ]);
                 
                 // Installation Complete! Lock the wizard
@@ -341,6 +415,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error_message = 'Failed to create administrator account: ' . $e->getMessage();
             }
         }
+    } else {
+        $error_message = 'Invalid installation step requested. Please follow the wizard in order.';
     }
 }
 
@@ -829,6 +905,7 @@ $current_step = $_SESSION['install_step'];
             </div>
 
             <form action="install.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($install_csrf_token, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="action" value="verify_requirements">
                 <div class="actions-row">
                     <span></span>
@@ -847,6 +924,7 @@ $current_step = $_SESSION['install_step'];
             </p>
 
             <form action="install.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($install_csrf_token, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="action" value="configure_database">
                 
                 <div class="form-row">
@@ -867,7 +945,7 @@ $current_step = $_SESSION['install_step'];
                     </div>
                     <div class="form-group">
                         <label for="db_pass">Password</label>
-                        <input type="password" id="db_pass" name="db_pass" value="<?php echo htmlspecialchars($db_config['pass']); ?>">
+                        <input type="password" id="db_pass" name="db_pass" value="" autocomplete="new-password" placeholder="Enter database password">
                     </div>
                 </div>
 
@@ -913,6 +991,7 @@ $current_step = $_SESSION['install_step'];
             </div>
 
             <form action="install.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($install_csrf_token, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="action" value="initialize_database">
                 <div class="actions-row">
                     <button type="submit" name="action" value="prev_step" class="btn btn-secondary">
@@ -933,6 +1012,7 @@ $current_step = $_SESSION['install_step'];
             </p>
 
             <form action="install.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($install_csrf_token, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="action" value="register_admin">
 
                 <div class="form-group">

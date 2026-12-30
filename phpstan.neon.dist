@@ -1,0 +1,22 @@
+# UEMP Static Analysis Configuration (PHPStan Level 5 starter)
+# Install & run locally/CI: phpstan analyse -c phpstan.neon.dist
+parameters:
+    level: 5
+    paths:
+        - config
+        - controllers
+        - middleware
+        - models
+        - services
+        - helpers.php
+        - index.php
+        - router.php
+    excludePaths:
+        - storage/*
+        - Public/uploads/*
+        - tests/*
+        - vendor/*
+    bootstrapFiles:
+        - config/app_config.php
+    reportUnmatchedIgnoredErrors: false
+    treatPhpDocTypesAsCertain: false

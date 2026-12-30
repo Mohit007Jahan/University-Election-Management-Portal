@@ -1,0 +1,37 @@
+name: UEMP CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  lint-and-security-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_pgsql, mbstring, openssl, gd, zip, intl
+
+      - name: Lint all PHP files
+        run: |
+          find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Run standalone security regression suite
+        env:
+          APP_KEY: ci-ephemeral-app-key-do-not-use-in-prod-0123456789abcdef
+        run: php tests/security_regression.php
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Syntax check JavaScript
+        run: |
+          node --check assets/js/main.js
+          node --check sw.js

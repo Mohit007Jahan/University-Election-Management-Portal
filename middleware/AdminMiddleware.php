@@ -9,15 +9,18 @@ if (!defined('UEMP_ALLOWED')) {
 }
 
 require_once __DIR__ . '/AuthMiddleware.php';
+require_once __DIR__ . '/Policy.php';
 
 class AdminMiddleware {
     /**
-     * Intercepts request and ensures the user has administrative privileges.
+     * Intercepts request and ensures the user has administrative privileges
+     * (and optionally a granular Policy permission).
      * Throws 403 Forbidden error or redirects if unauthorized.
      * 
+     * @param string|null $permission Optional Policy permission name
      * @return void
      */
-    public static function handle(): void {
+    public static function handle(?string $permission = null): void {
         // First verify authentication
         AuthMiddleware::handle();
 
@@ -28,7 +31,7 @@ class AdminMiddleware {
         $allowed_roles = ['super_admin', 'university_admin', 'election_commissioner'];
         $user_role = $_SESSION['role_name'] ?? '';
 
-        if (!in_array($user_role, $allowed_roles)) {
+        if (!in_array($user_role, $allowed_roles, true)) {
             $is_api = (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false);
 
             if ($is_api) {
@@ -45,6 +48,23 @@ class AdminMiddleware {
                 echo "<p style='text-align:center;'>You do not have permission to access this resource.</p>";
                 exit;
             }
+        }
+
+        // Enforce granular Policy permission when specified
+        if ($permission !== null && !Policy::can($user_role, $permission)) {
+            $is_api = (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false);
+            http_response_code(403);
+            if ($is_api) {
+                header('Content-Type: application/json');
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Access denied. Insufficient role permissions.'
+                ]);
+            } else {
+                echo "<h1 style='text-align:center; margin-top:50px; color:#ef4444;'>403 Forbidden</h1>";
+                echo "<p style='text-align:center;'>You do not have permission to access this resource.</p>";
+            }
+            exit;
         }
 
         // Strict Tenant Boundary Lock: Non-Super Admins are restricted to their registered university

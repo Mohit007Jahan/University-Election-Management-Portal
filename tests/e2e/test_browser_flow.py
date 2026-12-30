@@ -523,15 +523,17 @@ def run_browser_flow():
         # ----------------------------------------------------------------------
         print("\n--- Step 12: Browser Console Log Verification ---")
         logs = driver.get_log('browser')
-        has_error = False
+        severe_errors = []
         if logs:
             print("Browser logs captured:")
             for entry in logs:
                 print(f"  [{entry['level']}] {entry['message']}")
                 if entry['level'] in ['SEVERE', 'ERROR']:
-                    pass
+                    severe_errors.append(entry['message'])
         else:
             print("No browser console logs found.")
+        if severe_errors:
+            raise AssertionError(f"Browser console contained {len(severe_errors)} SEVERE/ERROR log(s): {severe_errors}")
             
         print("\n==================================================")
         print("     ALL VISIBLE CHROME BROWSER CHECKS PASSED     ")

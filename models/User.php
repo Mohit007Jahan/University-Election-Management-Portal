@@ -12,7 +12,29 @@ require_once dirname(__DIR__) . '/config/database.php';
 
 class User {
     /**
-     * Retrieve user profile details by numeric primary key.
+     * Safe column projection excluding password_hash for all non-auth queries.
+     */
+    private const PUBLIC_COLUMNS = 'u.id, u.university_id, u.student_id, u.full_name, u.email, u.phone, u.department_id, u.batch_id, u.photo, u.role_id, u.status, u.email_verified, u.commissioner_scope, u.commissioner_departments, u.created_at, u.updated_at';
+
+    /**
+     * Explicit column allowlist for User::updateUser() to prevent SQLi / mass assignment.
+     */
+    private const UPDATABLE_COLUMNS = [
+        'student_id',
+        'full_name',
+        'email',
+        'phone',
+        'role_id',
+        'status',
+        'department_id',
+        'batch_id',
+        'commissioner_scope',
+        'commissioner_departments',
+        'email_verified',
+    ];
+
+    /**
+     * Retrieve user profile details by numeric primary key (excludes password_hash).
      * 
      * @param int $id
      * @return array|null
@@ -21,7 +43,7 @@ class User {
         try {
             $db = Database::getInstance();
             $stmt = $db->prepare("
-                SELECT u.*, r.name as role_name, d.name as department_name, b.name as batch_name 
+                SELECT " . self::PUBLIC_COLUMNS . ", r.name as role_name, d.name as department_name, b.name as batch_name 
                 FROM users u 
                 JOIN roles r ON u.role_id = r.id 
                 LEFT JOIN departments d ON u.department_id = d.id
@@ -39,22 +61,45 @@ class User {
     }
 
     /**
-     * Locate user record by email address.
-     * 
-     * @param string $email
-     * @return array|null
+     * Retrieve ONLY the password hash for a user ID (for password change verification).
      */
-    public static function findByEmail(string $email): ?array {
+    public static function getPasswordHashById(int $id): ?string {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("
-                SELECT u.*, r.name as role_name 
+            $stmt = $db->prepare("SELECT password_hash FROM users WHERE id = :id LIMIT 1");
+            $stmt->execute(['id' => $id]);
+            $hash = $stmt->fetchColumn();
+            return is_string($hash) ? $hash : null;
+        } catch (PDOException $e) {
+            error_log("User::getPasswordHashById error: " . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Locate user record by email address (excludes password_hash).
+     * 
+     * @param string $email
+     * @param int|null $university_id
+     * @return array|null
+     */
+    public static function findByEmail(string $email, ?int $university_id = null): ?array {
+        try {
+            $db = Database::getInstance();
+            $sql = "
+                SELECT " . self::PUBLIC_COLUMNS . ", r.name as role_name 
                 FROM users u 
                 JOIN roles r ON u.role_id = r.id 
-                WHERE u.email = :email 
-                LIMIT 1
-            ");
-            $stmt->execute(['email' => $email]);
+                WHERE LOWER(u.email) = LOWER(:email)
+            ";
+            $params = ['email' => $email];
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " AND u.university_id = :uni_id";
+                $params['uni_id'] = $university_id;
+            }
+            $sql .= " LIMIT 1";
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
             $user = $stmt->fetch();
             return $user ?: null;
         } catch (PDOException $e) {
@@ -64,26 +109,89 @@ class User {
     }
 
     /**
-     * Retrieve user record by unique Student ID.
-     * 
-     * @param string $student_id
-     * @return array|null
+     * Locate user record INCLUDING password_hash strictly for authentication.
      */
-    public static function findByStudentId(string $student_id): ?array {
+    public static function findForAuthByEmail(string $email, ?int $university_id = null): ?array {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("
-                SELECT u.*, r.name as role_name 
+            $sql = "
+                SELECT " . self::PUBLIC_COLUMNS . ", u.password_hash, r.name as role_name 
                 FROM users u 
                 JOIN roles r ON u.role_id = r.id 
-                WHERE u.student_id = :student_id 
-                LIMIT 1
-            ");
-            $stmt->execute(['student_id' => $student_id]);
+                WHERE LOWER(u.email) = LOWER(:email)
+            ";
+            $params = ['email' => $email];
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " AND u.university_id = :uni_id";
+                $params['uni_id'] = $university_id;
+            }
+            $sql .= " LIMIT 1";
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            $user = $stmt->fetch();
+            return $user ?: null;
+        } catch (PDOException $e) {
+            error_log("User::findForAuthByEmail error: " . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Retrieve user record by unique Student ID (excludes password_hash).
+     * 
+     * @param string $student_id
+     * @param int|null $university_id
+     * @return array|null
+     */
+    public static function findByStudentId(string $student_id, ?int $university_id = null): ?array {
+        try {
+            $db = Database::getInstance();
+            $sql = "
+                SELECT " . self::PUBLIC_COLUMNS . ", r.name as role_name 
+                FROM users u 
+                JOIN roles r ON u.role_id = r.id 
+                WHERE u.student_id = :student_id
+            ";
+            $params = ['student_id' => $student_id];
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " AND u.university_id = :uni_id";
+                $params['uni_id'] = $university_id;
+            }
+            $sql .= " LIMIT 1";
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
             $user = $stmt->fetch();
             return $user ?: null;
         } catch (PDOException $e) {
             error_log("User::findByStudentId error: " . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Retrieve user record by Student ID INCLUDING password_hash strictly for auth.
+     */
+    public static function findForAuthByStudentId(string $student_id, ?int $university_id = null): ?array {
+        try {
+            $db = Database::getInstance();
+            $sql = "
+                SELECT " . self::PUBLIC_COLUMNS . ", u.password_hash, r.name as role_name 
+                FROM users u 
+                JOIN roles r ON u.role_id = r.id 
+                WHERE u.student_id = :student_id
+            ";
+            $params = ['student_id' => $student_id];
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " AND u.university_id = :uni_id";
+                $params['uni_id'] = $university_id;
+            }
+            $sql .= " LIMIT 1";
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            $user = $stmt->fetch();
+            return $user ?: null;
+        } catch (PDOException $e) {
+            error_log("User::findForAuthByStudentId error: " . $e->getMessage());
             return null;
         }
     }
@@ -132,11 +240,20 @@ class User {
      * @param string $status ('pending', 'verified', 'suspended', 'rejected')
      * @return bool
      */
-    public static function updateStatus(int $id, string $status): bool {
+    public static function updateStatus(int $id, string $status, ?int $university_id = null): bool {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("UPDATE users SET status = :status WHERE id = :id");
-            return $stmt->execute(['status' => $status, 'id' => $id]);
+            $sql = "UPDATE users SET status = :status WHERE id = :id";
+            $params = ['status' => $status, 'id' => $id];
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " AND university_id = :uni_id";
+                $params['uni_id'] = $university_id;
+            }
+            $stmt = $db->prepare($sql);
+            if (!$stmt->execute($params)) {
+                return false;
+            }
+            return $stmt->rowCount() > 0;
         } catch (PDOException $e) {
             error_log("User::updateStatus error: " . $e->getMessage());
             return false;
@@ -153,7 +270,7 @@ class User {
         try {
             $db = Database::getInstance();
             $stmt = $db->prepare("
-                SELECT u.*, r.name as role_name, d.name as department 
+                SELECT " . self::PUBLIC_COLUMNS . ", r.name as role_name, d.name as department 
                 FROM users u 
                 JOIN roles r ON u.role_id = r.id 
                 LEFT JOIN departments d ON u.department_id = d.id 
@@ -178,7 +295,7 @@ class User {
         try {
             $db = Database::getInstance();
             $stmt = $db->prepare("
-                SELECT u.*, r.name as role_name, d.name as department 
+                SELECT " . self::PUBLIC_COLUMNS . ", r.name as role_name, d.name as department 
                 FROM users u 
                 JOIN roles r ON u.role_id = r.id 
                 LEFT JOIN departments d ON u.department_id = d.id 
@@ -201,11 +318,20 @@ class User {
      * @param int $id
      * @return bool
      */
-    public static function deleteUser(int $id): bool {
+    public static function deleteUser(int $id, ?int $university_id = null): bool {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("DELETE FROM users WHERE id = :id");
-            return $stmt->execute(['id' => $id]);
+            $sql = "DELETE FROM users WHERE id = :id";
+            $params = ['id' => $id];
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " AND university_id = :uni_id";
+                $params['uni_id'] = $university_id;
+            }
+            $stmt = $db->prepare($sql);
+            if (!$stmt->execute($params)) {
+                return false;
+            }
+            return $stmt->rowCount() > 0;
         } catch (PDOException $e) {
             error_log("User::deleteUser error: " . $e->getMessage());
             return false;
@@ -248,11 +374,20 @@ class User {
      * @param string $new_hash
      * @return bool
      */
-    public static function changePassword(int $id, string $new_hash): bool {
+    public static function changePassword(int $id, string $new_hash, ?int $university_id = null): bool {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("UPDATE users SET password_hash = :password_hash WHERE id = :id");
-            return $stmt->execute(['password_hash' => $new_hash, 'id' => $id]);
+            $sql = "UPDATE users SET password_hash = :password_hash WHERE id = :id";
+            $params = ['password_hash' => $new_hash, 'id' => $id];
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " AND university_id = :uni_id";
+                $params['uni_id'] = $university_id;
+            }
+            $stmt = $db->prepare($sql);
+            if (!$stmt->execute($params)) {
+                return false;
+            }
+            return $stmt->rowCount() > 0;
         } catch (PDOException $e) {
             error_log("User::changePassword error: " . $e->getMessage());
             return false;
@@ -341,7 +476,7 @@ class User {
      * @param array $data Contains full_name, email, phone, photo (optional)
      * @return bool
      */
-    public static function updateProfile(int $id, array $data): bool {
+    public static function updateProfile(int $id, array $data, ?int $university_id = null): bool {
         try {
             $db = Database::getInstance();
             
@@ -358,7 +493,13 @@ class User {
                 $params['photo'] = $data['photo'];
             }
 
-            $stmt = $db->prepare("UPDATE users SET $fields, updated_at = CURRENT_TIMESTAMP WHERE id = :id");
+            $sql = "UPDATE users SET $fields, updated_at = CURRENT_TIMESTAMP WHERE id = :id";
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " AND university_id = :uni_id";
+                $params['uni_id'] = $university_id;
+            }
+
+            $stmt = $db->prepare($sql);
             return $stmt->execute($params);
         } catch (PDOException $e) {
             error_log("User::updateProfile error: " . $e->getMessage());
@@ -373,7 +514,7 @@ class User {
         try {
             $db = Database::getInstance();
             $sql = "
-                SELECT u.*, r.name as role_name, univ.name as university_name,
+                SELECT " . self::PUBLIC_COLUMNS . ", r.name as role_name, univ.name as university_name,
                        d.name as department_name, b.name as batch_name
                 FROM users u
                 JOIN roles r ON u.role_id = r.id
@@ -393,7 +534,7 @@ class User {
                 $params['role_id'] = $role_id;
             }
             if (!empty($search)) {
-                $sql .= " AND (u.full_name ILIKE :search OR u.email ILIKE :search OR u.student_id ILIKE :search)";
+                $sql .= " AND (LOWER(u.full_name) LIKE LOWER(:search) OR LOWER(u.email) LIKE LOWER(:search) OR LOWER(u.student_id) LIKE LOWER(:search))";
                 $params['search'] = '%' . $search . '%';
             }
             
@@ -438,7 +579,7 @@ class User {
                 $params['role_id'] = $role_id;
             }
             if (!empty($search)) {
-                $sql .= " AND (u.full_name ILIKE :search OR u.email ILIKE :search OR u.student_id ILIKE :search)";
+                $sql .= " AND (LOWER(u.full_name) LIKE LOWER(:search) OR LOWER(u.email) LIKE LOWER(:search) OR LOWER(u.student_id) LIKE LOWER(:search))";
                 $params['search'] = '%' . $search . '%';
             }
             
@@ -456,21 +597,23 @@ class User {
      * Update user details with variable keys (for Super Admin).
      */
     public static function updateUser(int $id, array $data): bool {
+        $fields = [];
+        $params = ['id' => $id];
+        
+        foreach ($data as $key => $val) {
+            if (!is_string($key) || !in_array($key, self::UPDATABLE_COLUMNS, true)) {
+                throw new InvalidArgumentException("Invalid column for User::updateUser: " . (string)$key);
+            }
+            $fields[] = "$key = :$key";
+            $params[$key] = $val;
+        }
+        
+        if (empty($fields)) {
+            return true;
+        }
+
         try {
             $db = Database::getInstance();
-            
-            $fields = [];
-            $params = ['id' => $id];
-            
-            foreach ($data as $key => $val) {
-                $fields[] = "$key = :$key";
-                $params[$key] = $val;
-            }
-            
-            if (empty($fields)) {
-                return true;
-            }
-            
             $fields_sql = implode(', ', $fields);
             $stmt = $db->prepare("UPDATE users SET $fields_sql, updated_at = CURRENT_TIMESTAMP WHERE id = :id");
             return $stmt->execute($params);
@@ -478,5 +621,46 @@ class User {
             error_log("User::updateUser error: " . $e->getMessage());
             return false;
         }
+    }
+
+    /**
+     * Synchronize normalized commissioner_departments junction rows.
+     */
+    public static function syncCommissionerDepartments(int $user_id, string $csv_ids): void {
+        if ($user_id <= 0) return;
+        $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', $csv_ids)), fn($v) => $v > 0)));
+        try {
+            $db = Database::getInstance();
+            $db->prepare("DELETE FROM commissioner_departments WHERE user_id = :uid")->execute(['uid' => $user_id]);
+            if (!empty($ids)) {
+                $ins = $db->prepare("INSERT INTO commissioner_departments (user_id, department_id) VALUES (:uid, :did) ON CONFLICT DO NOTHING");
+                if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+                    $ins = $db->prepare("INSERT OR IGNORE INTO commissioner_departments (user_id, department_id) VALUES (:uid, :did)");
+                }
+                foreach ($ids as $did) {
+                    $ins->execute(['uid' => $user_id, 'did' => $did]);
+                }
+            }
+        } catch (Throwable $e) {
+            error_log("User::syncCommissionerDepartments error: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Read commissioner assigned department IDs (junction-first, CSV fallback).
+     */
+    public static function getCommissionerDepartmentIds(int $user_id, string $fallback_csv = ''): array {
+        try {
+            $db = Database::getInstance();
+            $st = $db->prepare("SELECT department_id FROM commissioner_departments WHERE user_id = :uid");
+            $st->execute(['uid' => $user_id]);
+            $rows = array_values(array_filter(array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN) ?: []), fn($v) => $v > 0));
+            if (!empty($rows)) {
+                return $rows;
+            }
+        } catch (Throwable $e) {
+            error_log("User::getCommissionerDepartmentIds error: " . $e->getMessage());
+        }
+        return array_values(array_filter(array_map('intval', explode(',', $fallback_csv)), fn($v) => $v > 0));
     }
 }

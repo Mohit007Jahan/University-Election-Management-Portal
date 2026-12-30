@@ -1,129 +1,212 @@
 <?php
 /**
  * University Election Management Platform (UEMP)
- * Home Landing Page
+ * Landing Page — Civic Editorial Ledger
  */
 
 if (!defined('UEMP_ALLOWED')) {
     exit('No direct script access allowed');
 }
+
+$votesVal = (int)($stats['votes'] ?? 0);
+$votersVal = (int)($stats['voters'] ?? 0);
+$kpi = [
+    ['code' => '01', 'label' => 'Universities', 'val' => (int)($stats['universities'] ?? 0)],
+    ['code' => '02', 'label' => 'Faculties',    'val' => (int)($stats['faculties'] ?? 0)],
+    ['code' => '03', 'label' => 'Departments',  'val' => (int)($stats['departments'] ?? 0)],
+    ['code' => '04', 'label' => $votersVal === 1 ? 'Verified Voter' : 'Verified Voters', 'val' => $votersVal],
+    ['code' => '05', 'label' => $votesVal === 1 ? 'Ballot Recorded' : 'Ballots Recorded', 'val' => $votesVal],
+];
 ?>
 
-<div class="landing-container" style="display: flex; flex-direction: column; gap: 60px; padding: 20px 0;">
-    
-    <!-- Hero Section -->
-    <section class="hero-section" style="text-align: center; max-width: 800px; margin: 40px auto 0 auto;">
-        <h1 style="font-family: var(--font-heading); font-size: clamp(32px, 5vw, 54px); font-weight: 800; line-height: 1.15; margin-bottom: 20px; background: linear-gradient(135deg, rgb(var(--color-secondary-rgb)), rgb(var(--color-accent-rgb))); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-            The Future of Secure University Elections
-        </h1>
-        <p style="font-size: clamp(15px, 2vw, 18px); color: var(--text-secondary); line-height: 1.6; margin-bottom: 35px;">
-            A decentralized, cryptographically secure, and completely anonymous digital voting platform built to ensure integrity, transparency, and high turnout in university elections.
-        </p>
-        <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;">
-            <a href="<?= url('/auth/login?portal=student') ?>" class="btn btn-primary" style="padding: 12px 28px; font-size: 15px; text-decoration: none;">Student Portal</a>
-            <a href="<?= url('/auth/login?portal=admin') ?>" class="btn btn-secondary" style="padding: 12px 28px; font-size: 15px; text-decoration: none;">Staff & Admin</a>
-        </div>
-    </section>
+<div class="ed-page">
 
-    <!-- Portal Cards Section -->
-    <section class="portals-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px; max-width: 1000px; margin: 0 auto; width: 100%;">
-        <!-- Student Card -->
-        <div class="portal-card" style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 16px; padding: 36px; display: flex; flex-direction: column; gap: 20px; position: relative; overflow: hidden; transition: transform var(--transition-normal);">
-            <div style="width: 48px; height: 48px; background: rgba(var(--color-secondary-rgb), 0.1); color: rgb(var(--color-secondary-rgb)); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px;">🎓</div>
-            <h2 style="font-family: var(--font-heading); font-size: 22px; font-weight: 700; color: var(--text-primary); margin: 0;">Student Portal</h2>
-            <p style="color: var(--text-secondary); font-size: 14px; line-height: 1.5; margin: 0; flex-grow: 1;">
-                Register to vote, update your profile, check out candidates, review manifestos, and cast your secure anonymous ballot in active elections.
+    <!-- Masthead rule -->
+    <div class="ed-masthead-line">
+        <span>Electoral Registry &amp; Ballot Infrastructure</span>
+        <span>Multi-Tenant &middot; Asia/Dhaka (UTC+6)</span>
+    </div>
+
+    <!-- Asymmetric Editorial Hero -->
+    <section class="ed-hero">
+        <div class="ed-hero-copy">
+            <h1 class="ed-title">
+                Transparent campus elections, built on verifiable records.
+            </h1>
+            <p class="ed-lead">
+                An institutional voting platform for university student unions, faculties, and election commissioners. Voter identities are verified against academic rosters and separated from cast ballots before storage.
             </p>
-            <div style="display: flex; gap: 12px; margin-top: auto;">
-                <a href="<?= url('/auth/login?portal=student') ?>" class="btn btn-primary" style="flex: 1; text-decoration: none; padding: 10px;">Voter Sign In</a>
-                <a href="<?= url('/auth/register') ?>" class="btn btn-secondary" style="flex: 1; text-decoration: none; padding: 10px;">Register</a>
+            <div class="ed-actions">
+                <a href="<?= url('/auth/login?portal=student') ?>" class="ed-btn ed-btn-solid">
+                    Enter Student Portal <?= uemp_icon('arrow-right', 15) ?>
+                </a>
+                <a href="<?= url('/auth/register') ?>" class="ed-btn ed-btn-outline">
+                    Register as Voter
+                </a>
+                <a href="<?= url('/auth/login?portal=admin') ?>" class="ed-text-link">
+                    Staff &amp; Commissioners &rarr;
+                </a>
             </div>
+            <dl class="ed-assurances">
+                <div><dt>Anonymity</dt><dd>No voter ID stored on ballot rows</dd></div>
+                <div><dt>Proof</dt><dd>HMAC-SHA256 receipt tokens</dd></div>
+                <div><dt>Isolation</dt><dd>Scoped per university tenant</dd></div>
+            </dl>
         </div>
 
-        <!-- Admin Card -->
-        <div class="portal-card" style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 16px; padding: 36px; display: flex; flex-direction: column; gap: 20px; position: relative; overflow: hidden; transition: transform var(--transition-normal);">
-            <div style="width: 48px; height: 48px; background: rgba(var(--color-accent-rgb), 0.1); color: rgb(var(--color-accent-rgb)); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px;">🔑</div>
-            <h2 style="font-family: var(--font-heading); font-size: 22px; font-weight: 700; color: var(--text-primary); margin: 0;">Staff & Admin</h2>
-            <p style="color: var(--text-secondary); font-size: 14px; line-height: 1.5; margin: 0; flex-grow: 1;">
-                Access election setup panels, manage student rosters, review applications, view real-time audit logs, and retrieve system backups.
-            </p>
-            <a href="<?= url('/auth/login?portal=admin') ?>" class="btn btn-secondary" style="text-decoration: none; margin-top: auto; padding: 10px; border-color: rgba(var(--color-accent-rgb), 0.3); color: rgb(var(--color-accent-rgb));">Administrative Sign In</a>
+        <!-- Specimen Ballot Sheet (flat paper ledger, zero browser-chrome clichés) -->
+        <aside class="ed-specimen" aria-label="Interactive specimen ballot">
+            <div class="ed-specimen-head">
+                <div>
+                    <div class="ed-mono-label">Specimen Ballot &middot; Form A</div>
+                    <div class="ed-specimen-title">Student Union President</div>
+                </div>
+                <span class="ed-seal-stamp">Sample</span>
+            </div>
+
+            <div class="ed-ballot-rows" id="lp-demo-choices" role="radiogroup" aria-label="Sample ballot choices">
+                <button type="button" class="ed-ballot-row lp-choice is-selected" data-hash="a9f4c2e18b73d05941c2ef8a917d3b650c2e8a4f9b71d6e3a82f5c0d49b1e732" role="radio" aria-checked="true">
+                    <span class="ed-ballot-index">01</span>
+                    <span class="ed-ballot-info">
+                        <strong>Amina Rahman</strong>
+                        <span>Computer Science &amp; Engineering</span>
+                    </span>
+                    <span class="ed-ballot-mark lp-radio"><?= uemp_icon('check', 12) ?></span>
+                </button>
+                <button type="button" class="ed-ballot-row lp-choice" data-hash="3e7b90a14f6c2d857b3a91e4c60f2d8a5b1e7c934d0a6f2e8b5c1a4973d0e6f1" role="radio" aria-checked="false">
+                    <span class="ed-ballot-index">02</span>
+                    <span class="ed-ballot-info">
+                        <strong>Tariqul Karim</strong>
+                        <span>Electrical &amp; Electronic Engineering</span>
+                    </span>
+                    <span class="ed-ballot-mark lp-radio"></span>
+                </button>
+                <button type="button" class="ed-ballot-row lp-choice" data-hash="7c20d8f51a4e93b602f8c7d419a5e3b0f6c2d814a7e9b503c6f1d28a4e7b905c" role="radio" aria-checked="false">
+                    <span class="ed-ballot-index">03</span>
+                    <span class="ed-ballot-info">
+                        <strong>Nadia Sultana</strong>
+                        <span>School of Business Studies</span>
+                    </span>
+                    <span class="ed-ballot-mark lp-radio"></span>
+                </button>
+            </div>
+
+            <div class="ed-receipt-slip">
+                <div class="ed-receipt-slip-head">
+                    <span>Detached Receipt Digest</span>
+                    <span>SHA-256</span>
+                </div>
+                <code class="ed-receipt-digest" id="lp-demo-hash">a9f4c2e18b73d05941c2ef8a917d3b650c2e8a4f9b71d6e3a82f5c0d49b1e732</code>
+                <div class="ed-receipt-slip-foot">
+                    Select any candidate above to inspect how a detached receipt token verifies inclusion without exposing ballot choice.
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    <!-- Ruled Registry Totals -->
+    <section class="ed-ledger-strip" aria-label="Platform registry totals">
+        <?php foreach ($kpi as $item): ?>
+            <div class="ed-ledger-cell">
+                <span class="ed-ledger-code"><?= esc($item['code']) ?></span>
+                <div class="ed-ledger-val"><?= number_format($item['val']) ?></div>
+                <div class="ed-ledger-lbl"><?= esc($item['label']) ?></div>
+            </div>
+        <?php endforeach; ?>
+    </section>
+
+    <!-- Three-Stage Protocol -->
+    <section class="ed-section">
+        <div class="ed-section-lead">
+            <span class="ed-section-num">Section I</span>
+            <h2>From student roster to certified tally</h2>
+            <p>Each stage enforces separation of duties between identity verification, ballot recording, and final certification.</p>
+        </div>
+
+        <div class="ed-columns-3">
+            <article class="ed-col">
+                <div class="ed-col-num">01 / Eligibility</div>
+                <h3>Roster &amp; Identity Review</h3>
+                <p>Students register under their university, faculty, department, and academic batch or session. Administrators verify accounts before polling opens.</p>
+            </article>
+            <article class="ed-col">
+                <div class="ed-col-num">02 / Recording</div>
+                <h3>Atomic Anonymous Ballot</h3>
+                <p>Casting a vote writes participation to the voter ledger and stores selections inside a UUIDv4 table with no foreign key linking back to the voter.</p>
+            </article>
+            <article class="ed-col">
+                <div class="ed-col-num">03 / Oversight</div>
+                <h3>Commissioner Certification</h3>
+                <p>Independent election commissioners inspect SQL integrity checks, publish canonical Merkle roots, and export SHA-256 verified result sheets.</p>
+            </article>
         </div>
     </section>
 
-    <!-- Cryptographic Vote Verifier Section -->
-    <section class="verifier-card-wrapper" style="max-width: 650px; margin: 0 auto; width: 100%;">
-        <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 16px; padding: 36px; text-align: center; box-shadow: var(--shadow-lg);">
-            <div style="font-size: 36px; margin-bottom: 16px;">🛡️</div>
-            <h2 style="font-family: var(--font-heading); font-size: 22px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">Cryptographic Ballot Verifier</h2>
-            <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.5; margin-bottom: 24px;">
-                Input your anonymous cryptographic receipt token below to verify that your ballot choice was recorded successfully in the election database.
-            </p>
-            
-            <form id="verifier-form" style="display: flex; flex-direction: column; gap: 16px;">
-                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                    <input type="text" id="receipt_token" class="form-input" style="flex: 1; min-width: 200px; padding: 12px;" placeholder="Enter 64-character token (e.g. a8b4c9...)" required>
-                    <button type="submit" class="btn btn-primary" style="padding: 12px 24px;">Verify Receipt</button>
-                </div>
-            </form>
+    <!-- Two Portals Ledger -->
+    <section class="ed-section">
+        <div class="ed-section-lead">
+            <span class="ed-section-num">Section II</span>
+            <h2>Dedicated workspaces by role</h2>
+        </div>
 
-            <div id="verifier-result" style="display: none; margin-top: 24px;"></div>
+        <div class="ed-columns-2">
+            <div class="ed-portal-sheet">
+                <div class="ed-portal-head">
+                    <span class="ed-col-num">Voter Access</span>
+                    <h3>Student Portal</h3>
+                </div>
+                <p>Scoped strictly to your enrolled university and eligible department or batch elections.</p>
+                <ul class="ed-ruled-list">
+                    <li>Browse candidates, manifestos, and side-by-side comparisons</li>
+                    <li>RSVP to scheduled debates and submit moderated questions</li>
+                    <li>Cast multi-seat or single-seat ballots with instant receipt token</li>
+                    <li>Download personal account records and manage 2FA security</li>
+                </ul>
+                <div class="ed-portal-foot">
+                    <a href="<?= url('/auth/login?portal=student') ?>" class="ed-btn ed-btn-solid">Sign In</a>
+                    <a href="<?= url('/auth/register') ?>" class="ed-text-link">Create account &rarr;</a>
+                </div>
+            </div>
+
+            <div class="ed-portal-sheet">
+                <div class="ed-portal-head">
+                    <span class="ed-col-num">Governance</span>
+                    <h3>Administration &amp; Oversight</h3>
+                </div>
+                <p>Operational console for university admins, election commissioners, and platform stewards.</p>
+                <ul class="ed-ruled-list">
+                    <li>Manage faculties, departments, batches, and CSV student imports</li>
+                    <li>Run lifecycle transitions from draft through certified archive</li>
+                    <li>Inspect 24-hour anomaly logs, active sessions, and audit trails</li>
+                    <li>Query the read-only Public REST API and election bulletin board</li>
+                </ul>
+                <div class="ed-portal-foot">
+                    <a href="<?= url('/auth/login?portal=admin') ?>" class="ed-btn ed-btn-outline">Staff Sign In</a>
+                    <a href="<?= url('/api/v1') ?>" class="ed-text-link">Public API v1 &rarr;</a>
+                </div>
+            </div>
         </div>
     </section>
 
-    <!-- Platform Live Statistics -->
-    <section class="stats-section" style="max-width: 900px; margin: 0 auto; width: 100%;">
-        <h2 style="font-family: var(--font-heading); font-size: 20px; font-weight: 700; text-align: center; margin-bottom: 28px;">UEMP Network Statistics</h2>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; text-align: center;">
-            <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 20px; border-radius: 12px;">
-                <div style="font-family: var(--font-heading); font-size: 32px; font-weight: 800; color: var(--text-primary);"><?php echo (int)($stats['universities'] ?? 0); ?></div>
-                <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-top: 4px; font-weight: 600;">Universities</div>
-            </div>
-            <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 20px; border-radius: 12px;">
-                <div style="font-family: var(--font-heading); font-size: 32px; font-weight: 800; color: var(--text-primary);"><?php echo (int)($stats['voters'] ?? 0); ?></div>
-                <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-top: 4px; font-weight: 600;">Verified Voters</div>
-            </div>
-            <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 20px; border-radius: 12px;">
-                <div style="font-family: var(--font-heading); font-size: 32px; font-weight: 800; color: var(--text-primary);"><?php echo (int)($stats['elections'] ?? 0); ?></div>
-                <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-top: 4px; font-weight: 600;">Elections Run</div>
-            </div>
-            <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 20px; border-radius: 12px;">
-                <div style="font-family: var(--font-heading); font-size: 32px; font-weight: 800; color: var(--text-primary);"><?php echo (int)($stats['votes'] ?? 0); ?></div>
-                <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-top: 4px; font-weight: 600;">Ballots Cast</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Platform Features Highlight -->
-    <section class="features-section" style="max-width: 900px; margin: 0 auto; width: 100%; border-top: 1px solid var(--border-color); padding-top: 50px;">
-        <h2 style="font-family: var(--font-heading); font-size: 20px; font-weight: 700; text-align: center; margin-bottom: 35px;">Engine Security Model</h2>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px;">
-            <div style="display: flex; gap: 16px;">
-                <div style="font-size: 24px;">🔒</div>
-                <div>
-                    <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 6px;">Absolute Anonymity</h3>
-                    <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
-                        Ballots are stored in decoupled database tables completely separate from user IDs, using cryptographically generated receipt hashes to map positions.
-                    </p>
+    <!-- Integrated Receipt Verifier Band -->
+    <section class="ed-verifier">
+        <div class="ed-verifier-grid">
+            <div>
+                <span class="ed-section-num">Public Audit</span>
+                <h2>Verify a ballot receipt</h2>
+                <p>Paste the 64-character hexadecimal token issued when you cast your ballot to confirm inclusion without revealing your selections.</p>
+                <div class="ed-verifier-links">
+                    <a href="<?= url('/auth/verify_receipt') ?>">Open full verifier &rarr;</a>
+                    <a href="<?= url('/pages/audit_registry') ?>">View audit registry &rarr;</a>
                 </div>
             </div>
-            <div style="display: flex; gap: 16px;">
-                <div style="font-size: 24px;">🚫</div>
-                <div>
-                    <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 6px;">Fraud Prevention</h3>
-                    <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
-                        Active logins are validated against active database sessions. IP rate-limiting, session revocation, and duplicate voting prevention checks protect elections from manipulation.
-                    </p>
-                </div>
-            </div>
-            <div style="display: flex; gap: 16px;">
-                <div style="font-size: 24px;">👁️</div>
-                <div>
-                    <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 6px;">Audit Monitoring</h3>
-                    <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
-                        A detailed, immutable database log captures all system administration changes, account reviews, and login sessions for immediate auditing.
-                    </p>
-                </div>
+            <div>
+                <form id="verifier-form" class="ed-verifier-form">
+                    <label for="receipt_token" class="ed-sr-only">Ballot receipt token</label>
+                    <input type="text" id="receipt_token" class="ed-verifier-input" placeholder="64-character hex receipt token..." required>
+                    <button type="submit" class="ed-verifier-btn">Verify Token</button>
+                </form>
+                <div id="verifier-result" style="display: none; margin-top: 12px;"></div>
             </div>
         </div>
     </section>
@@ -132,62 +215,71 @@ if (!defined('UEMP_ALLOWED')) {
 
 <script>
 window.runWhenReady(() => {
+    const choices = document.querySelectorAll('#lp-demo-choices .lp-choice');
+    const demoHash = document.getElementById('lp-demo-hash');
+    const checkSvg = '<svg class="uemp-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+    choices.forEach(btn => {
+        btn.addEventListener('click', () => {
+            choices.forEach(c => {
+                c.classList.remove('is-selected');
+                c.setAttribute('aria-checked', 'false');
+                const r = c.querySelector('.lp-radio');
+                if (r) r.innerHTML = '';
+            });
+            btn.classList.add('is-selected');
+            btn.setAttribute('aria-checked', 'true');
+            const radio = btn.querySelector('.lp-radio');
+            if (radio) radio.innerHTML = checkSvg;
+            if (demoHash) demoHash.textContent = btn.getAttribute('data-hash') || '';
+        });
+    });
+
     const verifierForm = document.getElementById('verifier-form');
     const verifierResult = document.getElementById('verifier-result');
-    if (verifierForm && verifierResult) {
-        verifierForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const token = document.getElementById('receipt_token').value.trim();
-            if (!token) return;
-            
-            verifierResult.style.display = 'block';
-            verifierResult.innerHTML = '<div style="color: var(--text-secondary); font-size: 13px;">Checking receipt token...</div>';
-            
-            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-            const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
-            
-            fetch("<?= url('/auth/verify_receipt') ?>", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                },
-                body: 'token=' + encodeURIComponent(token) + '&csrf_token=' + encodeURIComponent(csrfToken)
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    let html = `<div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); color: #A7F3D0; padding: 18px; border-radius: 10px; text-align: left;">
-                        <div style="font-weight: 700; margin-bottom: 6px; font-size: 15px; display: flex; align-items: center; gap: 8px;">
-                            <span>✓</span> Cryptographic Ballot Found
-                        </div>
-                        <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">This token matches a valid anonymous ballot logged in the system.</div>
-                        <div style="font-size: 13px; display: grid; gap: 6px; border-top: 1px dashed rgba(16, 185, 129, 0.2); padding-top: 12px;">
-                            <div><strong>Election:</strong> ${esc_js(data.data.election_title)}</div>
-                            <div><strong>Positions Logged:</strong></div>
-                            <ul style="margin: 0; padding-left: 18px; color: var(--text-secondary); font-size: 12px; display: flex; flex-direction: column; gap: 4px;">
-                                ${data.data.positions.map(p => `<li>${esc_js(p)}</li>`).join('')}
-                            </ul>
-                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">RECORD DATE: ${esc_js(data.data.created_date)}</div>
-                        </div>
-                    </div>`;
-                    verifierResult.innerHTML = html;
-                } else {
-                    verifierResult.innerHTML = `<div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); color: #FF8080; padding: 16px; border-radius: 10px; text-align: left; font-size: 13px;">
-                        <strong>Verification Failed:</strong> ${esc_js(data.message)}
-                    </div>`;
-                }
-            })
-            .catch(err => {
-                verifierResult.innerHTML = `<div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); color: #FF8080; padding: 16px; border-radius: 10px; text-align: left; font-size: 13px;">
-                    <strong>Error:</strong> Failed to reach verification server.
-                </div>`;
-            });
+    if (!verifierForm || !verifierResult) return;
+
+    verifierForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const token = document.getElementById('receipt_token').value.trim();
+        if (!token) return;
+        verifierResult.style.display = 'block';
+        verifierResult.style.color = 'var(--text-primary)';
+        verifierResult.style.fontSize = '13px';
+        verifierResult.textContent = 'Checking receipt token...';
+
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+        fetch("<?= url('/auth/verify_receipt') ?>", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'token=' + encodeURIComponent(token) + '&csrf_token=' + encodeURIComponent(csrfToken)
+        })
+        .then(r => r.json())
+        .then(data => {
+            verifierResult.replaceChildren();
+            const box = document.createElement('div');
+            box.style.padding = '12px 14px';
+            box.style.borderRadius = '12px';
+            box.style.fontSize = '13px';
+            box.style.boxShadow = 'var(--neo-inset-sm)';
+            box.style.background = 'var(--neo-bg)';
+            box.style.color = data.success ? 'rgb(var(--color-success-rgb))' : 'rgb(var(--color-danger-rgb))';
+            const title = document.createElement('strong');
+            title.style.display = 'block';
+            title.textContent = data.success ? 'Receipt Verified' : 'Verification Failed';
+            const detail = document.createElement('span');
+            detail.textContent = data.success
+                ? `${data.data.election_title} — Recorded: ${data.data.created_date || 'N/A'}`
+                : (data.message || 'Receipt not found.');
+            box.appendChild(title);
+            box.appendChild(detail);
+            verifierResult.appendChild(box);
+        })
+        .catch(() => {
+            verifierResult.textContent = 'Unable to reach verification server.';
         });
-    }
-    
-    function esc_js(str) {
-        if (!str) return '';
-        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
+    });
 });
 </script>

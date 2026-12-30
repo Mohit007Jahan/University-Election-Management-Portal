@@ -36,7 +36,7 @@ class AuthMiddleware {
             } else {
                 // Save original target URL for redirect after login
                 $_SESSION['redirect_url'] = $_SERVER['REQUEST_URI'];
-                header('Location: ' . url('/auth/login?error=session_expired'));
+                header('Location: ' . url('/auth/login?error=auth_required'));
                 exit;
             }
         }

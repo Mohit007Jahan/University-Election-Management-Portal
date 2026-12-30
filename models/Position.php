@@ -20,7 +20,12 @@ class Position {
     public static function findById(int $id): ?array {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("SELECT * FROM positions WHERE id = :id LIMIT 1");
+            $stmt = $db->prepare("
+                SELECT id, election_id, name, minimum_vote_limit, maximum_vote_limit, created_at
+                FROM positions
+                WHERE id = :id
+                LIMIT 1
+            ");
             $stmt->execute(['id' => $id]);
             $position = $stmt->fetch();
             return $position ?: null;
@@ -39,7 +44,12 @@ class Position {
     public static function findByElection(int $election_id): array {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("SELECT * FROM positions WHERE election_id = :election_id ORDER BY id ASC");
+            $stmt = $db->prepare("
+                SELECT id, election_id, name, minimum_vote_limit, maximum_vote_limit, created_at
+                FROM positions
+                WHERE election_id = :election_id
+                ORDER BY id ASC
+            ");
             $stmt->execute(['election_id' => $election_id]);
             return $stmt->fetchAll() ?: [];
         } catch (PDOException $e) {
@@ -83,20 +93,29 @@ class Position {
      * @param array $data
      * @return bool
      */
-    public static function update(int $id, array $data): bool {
+    public static function update(int $id, array $data, ?int $university_id = null): bool {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("
+            $sql = "
                 UPDATE positions 
                 SET name = :name, minimum_vote_limit = :minimum_vote_limit, maximum_vote_limit = :maximum_vote_limit 
                 WHERE id = :id
-            ");
-            return $stmt->execute([
+            ";
+            $params = [
                 'name'               => $data['name'],
                 'minimum_vote_limit' => $data['minimum_vote_limit'] ?? 1,
                 'maximum_vote_limit' => $data['maximum_vote_limit'] ?? 1,
                 'id'                 => $id
-            ]);
+            ];
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " AND election_id IN (SELECT id FROM elections WHERE university_id = :uni_id)";
+                $params['uni_id'] = $university_id;
+            }
+            $stmt = $db->prepare($sql);
+            if (!$stmt->execute($params)) {
+                return false;
+            }
+            return $stmt->rowCount() > 0;
         } catch (PDOException $e) {
             error_log("Position::update error: " . $e->getMessage());
             return false;
@@ -109,11 +128,20 @@ class Position {
      * @param int $id
      * @return bool
      */
-    public static function delete(int $id): bool {
+    public static function delete(int $id, ?int $university_id = null): bool {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("DELETE FROM positions WHERE id = :id");
-            return $stmt->execute(['id' => $id]);
+            $sql = "DELETE FROM positions WHERE id = :id";
+            $params = ['id' => $id];
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " AND election_id IN (SELECT id FROM elections WHERE university_id = :uni_id)";
+                $params['uni_id'] = $university_id;
+            }
+            $stmt = $db->prepare($sql);
+            if (!$stmt->execute($params)) {
+                return false;
+            }
+            return $stmt->rowCount() > 0;
         } catch (PDOException $e) {
             error_log("Position::delete error: " . $e->getMessage());
             return false;

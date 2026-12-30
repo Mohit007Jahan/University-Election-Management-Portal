@@ -1,10 +1,11 @@
 import subprocess
 import sys
 import os
+import shutil
 import time
 import socket
 
-PHP_BIN = r"C:\xampp\php\php.exe"
+PHP_BIN = os.environ.get("PHP_BIN") or shutil.which("php") or r"C:\xampp\php\php.exe"
 
 def check_port(port):
     """Returns True if the port is open/in use."""

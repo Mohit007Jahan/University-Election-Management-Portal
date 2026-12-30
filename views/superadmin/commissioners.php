@@ -34,19 +34,19 @@ $success = $_GET['success'] ?? '';
 </style>
 
 <div style="margin-bottom: 32px;">
-    <h1 style="font-family: var(--font-heading); font-size: 28px; font-weight: 800; margin-bottom: 6px;">⚖️ Manage Commissioners</h1>
+    <h1 style="font-family: var(--font-heading); font-size: 28px; font-weight: 800; margin-bottom: 6px; display:flex; align-items:center; gap:10px;"><?= uemp_icon('scale', 24) ?> Manage Commissioners</h1>
     <p style="color: var(--text-secondary); font-size: 14px;">Deploy and manage independent Election Commissioners to supervise tenant university elections.</p>
 </div>
 
 <!-- Alerts -->
 <?php if (!empty($error)): ?>
     <div class="auth-status status-error" style="margin-bottom: 24px; padding: 12px 18px; border-radius: 8px;">
-        <span>✕ <?php echo esc(str_replace('_', ' ', $error)); ?></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><?= uemp_icon('x-circle', 16) ?> <?php echo esc(str_replace('_', ' ', $error)); ?></span>
     </div>
 <?php endif; ?>
 <?php if (!empty($success)): ?>
     <div class="auth-status status-success" style="margin-bottom: 24px; padding: 12px 18px; border-radius: 8px;">
-        <span>✓ <?php echo esc(str_replace('_', ' ', $success)); ?></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><?= uemp_icon('check-circle', 16) ?> <?php echo esc(str_replace('_', ' ', $success)); ?></span>
     </div>
 <?php endif; ?>
 
@@ -108,7 +108,7 @@ $success = $_GET['success'] ?? '';
     </aside>
 
     <!-- Commissioners Table Listing -->
-    <main class="sa-table-panel">
+    <div class="sa-table-panel" style="overflow-x: auto;">
         <?php if (empty($commissioners)): ?>
             <div style="padding: 48px; text-align: center; color: var(--text-muted);">
                 No election commissioners deployed in the database system.
@@ -142,7 +142,7 @@ $success = $_GET['success'] ?? '';
                                         <?= ($comm['commissioner_scope'] === 'department') ? 'Department' : 'Combined' ?>
                                     </span>
                                     <div style="font-size: 11px; color: var(--text-muted); line-height: 1.3;">
-                                        <?= esc(get_department_names_by_ids($comm['commissioner_departments'] ?? '')) ?>
+                                        <?= esc(get_department_names_by_ids($comm['commissioner_departments'] ?? '', (int)($comm['university_id'] ?? 0))) ?>
                                     </div>
                                 <?php endif; ?>
                             </td>
@@ -156,7 +156,7 @@ $success = $_GET['success'] ?? '';
                 </tbody>
             </table>
         <?php endif; ?>
-    </main>
+    </div>
 </div>
 
 <script>

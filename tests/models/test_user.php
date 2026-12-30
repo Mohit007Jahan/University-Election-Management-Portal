@@ -4,11 +4,15 @@
  */
 
 require_once dirname(dirname(__DIR__)) . '/models/User.php';
+require_once dirname(dirname(__DIR__)) . '/middleware/Policy.php';
 
 // 1. Verify finding seeded users / super admin
 $super_admin = User::findByEmail('mohitjahan000@gmail.com');
 assert_not_null($super_admin, "Find Super Admin user by email");
 assert_equals('super_admin', $super_admin['role_name'], "Super Admin user role verification");
+
+$student_role_id = Policy::getRoleIdByName('student');
+assert_true($student_role_id > 0, "Resolve student role ID dynamically");
 
 // 2. Create a test student user
 $student_data = [
@@ -20,7 +24,7 @@ $student_data = [
     'department_id' => 1,
     'batch_id'      => 1,
     'password_hash' => password_hash('TestPass123', PASSWORD_BCRYPT),
-    'role_id'       => 4, // Student role
+    'role_id'       => $student_role_id,
     'status'        => 'pending'
 ];
 

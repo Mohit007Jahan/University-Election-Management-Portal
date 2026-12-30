@@ -29,13 +29,13 @@ class AuditLog {
                 SELECT al.*, u.full_name, u.student_id, u.email 
                 FROM audit_logs al
                 LEFT JOIN users u ON al.user_id = u.id
-                WHERE (al.university_id = :uni_id OR al.university_id IS NULL)
+                WHERE al.university_id = :uni_id
             ";
             
             $params = ['uni_id' => $uni_id];
 
             if (!empty($search)) {
-                $sql .= " AND (u.full_name ILIKE :search OR u.student_id ILIKE :search OR al.action ILIKE :search OR al.details ILIKE :search)";
+                $sql .= " AND (LOWER(u.full_name) LIKE LOWER(:search) OR LOWER(u.student_id) LIKE LOWER(:search) OR LOWER(al.action) LIKE LOWER(:search) OR LOWER(al.details) LIKE LOWER(:search))";
                 $params['search'] = '%' . $search . '%';
             }
 
@@ -83,13 +83,13 @@ class AuditLog {
                 SELECT COUNT(*) as total 
                 FROM audit_logs al
                 LEFT JOIN users u ON al.user_id = u.id
-                WHERE (al.university_id = :uni_id OR al.university_id IS NULL)
+                WHERE al.university_id = :uni_id
             ";
             
             $params = ['uni_id' => $uni_id];
 
             if (!empty($search)) {
-                $sql .= " AND (u.full_name ILIKE :search OR u.student_id ILIKE :search OR al.action ILIKE :search OR al.details ILIKE :search)";
+                $sql .= " AND (LOWER(u.full_name) LIKE LOWER(:search) OR LOWER(u.student_id) LIKE LOWER(:search) OR LOWER(al.action) LIKE LOWER(:search) OR LOWER(al.details) LIKE LOWER(:search))";
                 $params['search'] = '%' . $search . '%';
             }
 
@@ -120,7 +120,7 @@ class AuditLog {
             $stmt = $db->prepare("
                 SELECT DISTINCT action 
                 FROM audit_logs 
-                WHERE university_id = :uni_id OR university_id IS NULL 
+                WHERE university_id = :uni_id 
                 ORDER BY action ASC
             ");
             $stmt->execute(['uni_id' => $uni_id]);

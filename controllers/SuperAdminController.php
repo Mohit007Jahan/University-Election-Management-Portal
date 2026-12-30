@@ -11,8 +11,21 @@ if (!defined('UEMP_ALLOWED')) {
 require_once dirname(__DIR__) . '/helpers.php';
 require_once dirname(__DIR__) . '/models/User.php';
 require_once dirname(__DIR__) . '/middleware/AuthMiddleware.php';
+require_once dirname(__DIR__) . '/middleware/Policy.php';
 
 class SuperAdminController {
+    /**
+     * Count verified Super Admin accounts (used to prevent removing the last one).
+     */
+    private function countVerifiedSuperAdmins(): int {
+        $db = Database::getInstance();
+        return (int)$db->query("
+            SELECT COUNT(*)
+            FROM users u
+            JOIN roles r ON u.role_id = r.id
+            WHERE r.name = 'super_admin' AND u.status = 'verified'
+        ")->fetchColumn();
+    }
     
     /**
      * Intercept and check strict Super Admin role access.
@@ -38,13 +51,34 @@ class SuperAdminController {
         $page_title = 'Manage Universities';
         $extra_css = ['admin'];
 
+        $search = trim((string)($_GET['search'] ?? ''));
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $limit = 25;
+        $offset = ($page - 1) * $limit;
+
         try {
             $db = Database::getInstance();
-            $stmt = $db->query("SELECT * FROM universities ORDER BY id ASC");
+            if ($search !== '') {
+                $stCount = $db->prepare("SELECT COUNT(*) FROM universities WHERE LOWER(name) LIKE LOWER(:q) OR LOWER(slug) LIKE LOWER(:q) OR LOWER(COALESCE(domain,'')) LIKE LOWER(:q)");
+                $stCount->execute(['q' => '%' . $search . '%']);
+                $total_universities = (int)$stCount->fetchColumn();
+
+                $stmt = $db->prepare("SELECT * FROM universities WHERE LOWER(name) LIKE LOWER(:q) OR LOWER(slug) LIKE LOWER(:q) OR LOWER(COALESCE(domain,'')) LIKE LOWER(:q) ORDER BY id ASC LIMIT :lim OFFSET :off");
+                $stmt->bindValue(':q', '%' . $search . '%', PDO::PARAM_STR);
+            } else {
+                $total_universities = (int)$db->query("SELECT COUNT(*) FROM universities")->fetchColumn();
+                $stmt = $db->prepare("SELECT * FROM universities ORDER BY id ASC LIMIT :lim OFFSET :off");
+            }
+            $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
+            $stmt->execute();
             $universities = $stmt->fetchAll() ?: [];
+            $total_pages = max(1, (int)ceil($total_universities / $limit));
         } catch (Exception $e) {
             error_log("Failed to fetch universities: " . $e->getMessage());
             $universities = [];
+            $total_universities = 0;
+            $total_pages = 1;
         }
 
         $csrf_token = generate_csrf_token();
@@ -73,9 +107,15 @@ class SuperAdminController {
             exit;
         }
 
-        // Validate slug regex (only letters, numbers, hyphens)
-        if (!preg_match('/^[a-z0-9\-]+$/', $slug)) {
+        // Validate slug regex (lowercase alphanumeric with interior hyphens only)
+        if (!preg_match('/^[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?$/', $slug)) {
             header('Location: ' . url('/superadmin/universities?error=invalid_slug'));
+            exit;
+        }
+
+        // Block reserved system/route slugs to prevent route hijacking
+        if (in_array($slug, UEMP_RESERVED_SLUGS, true)) {
+            header('Location: ' . url('/superadmin/universities?error=reserved_slug'));
             exit;
         }
 
@@ -169,6 +209,86 @@ class SuperAdminController {
     }
 
     /**
+     * POST action: Edit university metadata & branding safely (never raw drop).
+     */
+    public function update_university(): void {
+        $this->checkAccess();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf_token($_POST['csrf_token'] ?? '')) {
+            header('Location: ' . url('/superadmin/universities?error=invalid_request'));
+            exit;
+        }
+
+        $id = (int)($_POST['id'] ?? 0);
+        $name = trim((string)($_POST['name'] ?? ''));
+        $slug = trim(strtolower((string)($_POST['slug'] ?? '')));
+        $domain = trim(strtolower((string)($_POST['domain'] ?? '')));
+        $accent_color = trim((string)($_POST['accent_color'] ?? ''));
+        $timezone = trim((string)($_POST['timezone'] ?? 'UTC'));
+        $contact_email = trim((string)($_POST['contact_email'] ?? ''));
+        $academic_term = trim((string)($_POST['academic_term'] ?? ''));
+
+        if ($id <= 0 || $name === '' || $slug === '') {
+            header('Location: ' . url('/superadmin/universities?error=missing_fields'));
+            exit;
+        }
+        if (!preg_match('/^[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?$/', $slug) || in_array($slug, UEMP_RESERVED_SLUGS, true)) {
+            header('Location: ' . url('/superadmin/universities?error=invalid_slug'));
+            exit;
+        }
+        if ($accent_color !== '' && !preg_match('/^#[0-9A-Fa-f]{6}$/', $accent_color)) {
+            header('Location: ' . url('/superadmin/universities?error=invalid_accent_color'));
+            exit;
+        }
+        if ($contact_email !== '' && !filter_var($contact_email, FILTER_VALIDATE_EMAIL)) {
+            header('Location: ' . url('/superadmin/universities?error=invalid_email'));
+            exit;
+        }
+        if (!in_array($timezone, timezone_identifiers_list(), true)) {
+            $timezone = 'UTC';
+        }
+
+        try {
+            $db = Database::getInstance();
+            $chk = $db->prepare("SELECT id FROM universities WHERE slug = :slug AND id <> :id LIMIT 1");
+            $chk->execute(['slug' => $slug, 'id' => $id]);
+            if ($chk->fetch()) {
+                header('Location: ' . url('/superadmin/universities?error=slug_exists'));
+                exit;
+            }
+
+            $st = $db->prepare("
+                UPDATE universities
+                SET name = :name,
+                    slug = :slug,
+                    domain = :domain,
+                    accent_color = :accent_color,
+                    timezone = :timezone,
+                    contact_email = :contact_email,
+                    academic_term = :academic_term,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = :id
+            ");
+            $st->execute([
+                'name'          => mb_substr($name, 0, 150, 'UTF-8'),
+                'slug'          => $slug,
+                'domain'        => $domain !== '' ? $domain : null,
+                'accent_color'  => $accent_color !== '' ? $accent_color : null,
+                'timezone'      => $timezone,
+                'contact_email' => $contact_email !== '' ? $contact_email : null,
+                'academic_term' => $academic_term !== '' ? mb_substr($academic_term, 0, 100, 'UTF-8') : null,
+                'id'            => $id,
+            ]);
+
+            log_audit('university_updated', "Updated university ID $id ($slug)", null, $_SESSION['user_id']);
+            header('Location: ' . url('/superadmin/universities?success=university_updated'));
+        } catch (Exception $e) {
+            error_log("Failed to update university: " . $e->getMessage());
+            header('Location: ' . url('/superadmin/universities?error=update_failed'));
+        }
+        exit;
+    }
+
+    /**
      * List and manage Election Commissioners.
      */
     public function commissioners(): void {
@@ -179,7 +299,7 @@ class SuperAdminController {
         try {
             $db = Database::getInstance();
             $stmt = $db->query("
-                SELECT u.id, u.student_id, u.full_name, u.email, u.status, u.commissioner_scope, u.commissioner_departments, univ.name as university_name 
+                SELECT u.id, u.university_id, u.student_id, u.full_name, u.email, u.status, u.commissioner_scope, u.commissioner_departments, univ.name as university_name 
                 FROM users u 
                 JOIN roles r ON u.role_id = r.id 
                 JOIN universities univ ON u.university_id = univ.id 
@@ -227,6 +347,39 @@ class SuperAdminController {
             header('Location: ' . url('/superadmin/commissioners?error=missing_fields'));
             exit;
         }
+        if (
+            strlen($student_id) > 50 ||
+            mb_strlen($full_name, 'UTF-8') > 150 ||
+            strlen($email) > 150 ||
+            !filter_var($email, FILTER_VALIDATE_EMAIL) ||
+            !in_array($commissioner_scope, ['university', 'department', 'combined'], true)
+        ) {
+            header('Location: ' . url('/superadmin/commissioners?error=invalid_fields'));
+            exit;
+        }
+
+        if (!is_strong_password($password)) {
+            header('Location: ' . url('/superadmin/commissioners?error=weak_password'));
+            exit;
+        }
+
+        // Enforce allowed_commissioner_domains global setting when configured
+        $allowed_domains_raw = trim(get_global_setting('allowed_commissioner_domains', ''));
+        if ($allowed_domains_raw !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $email_domain = strtolower(substr(strrchr($email, '@') ?: '', 1));
+            $allowed_domains = array_values(array_filter(array_map(fn($d) => ltrim(strtolower(trim($d)), '.'), explode(',', $allowed_domains_raw))));
+            $domain_ok = false;
+            foreach ($allowed_domains as $allowed) {
+                if ($email_domain === $allowed || str_ends_with($email_domain, '.' . $allowed)) {
+                    $domain_ok = true;
+                    break;
+                }
+            }
+            if (!$domain_ok) {
+                header('Location: ' . url('/superadmin/commissioners?error=disallowed_email_domain'));
+                exit;
+            }
+        }
 
         try {
             $db = Database::getInstance();
@@ -260,6 +413,10 @@ class SuperAdminController {
                 'scope' => $commissioner_scope,
                 'departments' => $commissioner_departments
             ]);
+            $new_comm_id = (int)$db->lastInsertId();
+            if ($new_comm_id > 0) {
+                User::syncCommissionerDepartments($new_comm_id, (string)($commissioner_departments ?? ''));
+            }
 
             log_audit('commissioner_created', "Created election commissioner: $full_name (Univ: $university_id)", $university_id, $_SESSION['user_id']);
             header('Location: ' . url('/superadmin/commissioners?success=commissioner_created'));
@@ -287,11 +444,120 @@ class SuperAdminController {
             $settings = [];
         }
 
+        require_once dirname(__DIR__) . '/services/MailService.php';
+        $email_status = MailService::isConfigured();
+        $email_public_cfg = MailService::getPublicConfig();
+        $email_queue_summary = MailService::getQueueSummary();
+
         $csrf_token = generate_csrf_token();
 
         require_once dirname(__DIR__) . '/views/templates/header.php';
         require_once dirname(__DIR__) . '/views/superadmin/settings.php';
         require_once dirname(__DIR__) . '/views/templates/footer.php';
+    }
+
+    /**
+     * POST: Save AES-256-GCM encrypted mail transport settings in DB (optional immediate test send).
+     */
+    public function save_mail_config(): void {
+        $this->checkAccess();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf_token($_POST['csrf_token'] ?? '')) {
+            header('Location: ' . url('/superadmin/settings?error=invalid_request#email-diagnostics'));
+            exit;
+        }
+        require_once dirname(__DIR__) . '/services/MailService.php';
+        $saved = MailService::saveConfig([
+            'driver'          => $_POST['mail_driver'] ?? 'log',
+            'smtp_host'       => $_POST['smtp_host'] ?? '',
+            'smtp_port'       => $_POST['smtp_port'] ?? 587,
+            'smtp_encryption' => $_POST['smtp_encryption'] ?? 'tls',
+            'smtp_user'       => $_POST['smtp_user'] ?? '',
+            'smtp_pass'       => $_POST['smtp_pass'] ?? '',
+            'resend_api_key'  => $_POST['resend_api_key'] ?? '',
+            'mail_from'       => $_POST['mail_from'] ?? '',
+            'mail_from_name'  => $_POST['mail_from_name'] ?? 'UEMP Electoral Portal',
+        ]);
+        if (!$saved) {
+            header('Location: ' . url('/superadmin/settings?error=mail_config_invalid#email-diagnostics'));
+            exit;
+        }
+        $cfg = MailService::isConfigured();
+        log_audit('mail_config_updated', "Updated encrypted mail config (driver={$cfg['driver']}, configured=" . ($cfg['configured'] ? 'yes' : 'no') . ")", null, $_SESSION['user_id']);
+
+        $test_to = trim((string)($_POST['send_test_to'] ?? ''));
+        if ($test_to !== '' && filter_var($test_to, FILTER_VALIDATE_EMAIL) && $cfg['configured'] && $cfg['driver'] !== 'log') {
+            $tpl = MailService::buildTemplate('UEMP Live Mail Test', "Your mail transport ({$cfg['label']}) is working! Sent at " . gmdate('Y-m-d H:i:s') . ' UTC.');
+            $res = MailService::sendNow($test_to, 'UEMP Live Mail Test', $tpl['text'], $tpl['html']);
+            if ($res['ok']) {
+                $_SESSION['mail_queue_msg'] = "Mail settings saved and test email delivered to {$test_to} via {$cfg['label']}.";
+                header('Location: ' . url('/superadmin/settings?success=test_email_sent#email-diagnostics'));
+                exit;
+            }
+            $_SESSION['mail_test_error'] = "Settings saved, but test send failed: {$res['error']}";
+            header('Location: ' . url('/superadmin/settings?error=test_email_failed#email-diagnostics'));
+            exit;
+        }
+
+        header('Location: ' . url('/superadmin/settings?success=mail_config_saved#email-diagnostics'));
+        exit;
+    }
+
+    /**
+     * POST: Send a live diagnostic test email using the active MailService transport.
+     */
+    public function send_test_email(): void {
+        $this->checkAccess();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf_token($_POST['csrf_token'] ?? '')) {
+            header('Location: ' . url('/superadmin/settings?error=invalid_request'));
+            exit;
+        }
+        $to = trim((string)($_POST['test_email'] ?? ''));
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            header('Location: ' . url('/superadmin/settings?error=invalid_test_email'));
+            exit;
+        }
+        require_once dirname(__DIR__) . '/services/MailService.php';
+        $cfg = MailService::isConfigured();
+        if ($cfg['driver'] === 'log' || !$cfg['configured']) {
+            $_SESSION['mail_test_error'] = $cfg['reason'];
+            header('Location: ' . url('/superadmin/settings?error=mail_not_configured'));
+            exit;
+        }
+        $tpl = MailService::buildTemplate(
+            'UEMP Mail Delivery Test',
+            "Success! Your UEMP mail transport ({$cfg['label']}) delivered this test message at " . gmdate('Y-m-d H:i:s') . " UTC."
+        );
+        $res = MailService::sendNow($to, 'UEMP Mail Delivery Test', $tpl['text'], $tpl['html']);
+        if ($res['ok']) {
+            log_audit('test_email_sent', "Sent test email to {$to} via {$cfg['driver']}", null, $_SESSION['user_id']);
+            header('Location: ' . url('/superadmin/settings?success=test_email_sent'));
+        } else {
+            $_SESSION['mail_test_error'] = $res['error'];
+            header('Location: ' . url('/superadmin/settings?error=test_email_failed'));
+        }
+        exit;
+    }
+
+    /**
+     * POST: Process pending emails in email_queue immediately.
+     */
+    public function process_email_queue(): void {
+        $this->checkAccess();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf_token($_POST['csrf_token'] ?? '')) {
+            header('Location: ' . url('/superadmin/settings?error=invalid_request'));
+            exit;
+        }
+        require_once dirname(__DIR__) . '/services/MailService.php';
+        $res = MailService::processQueue(50, true);
+        if ($res['skipped_reason'] !== '') {
+            $_SESSION['mail_test_error'] = $res['skipped_reason'];
+            header('Location: ' . url('/superadmin/settings?error=mail_not_configured'));
+        } else {
+            log_audit('email_queue_processed', "Processed={$res['processed']}, sent={$res['sent']}, failed={$res['failed']}", null, $_SESSION['user_id']);
+            $_SESSION['mail_queue_msg'] = "Processed {$res['processed']} queued email(s): {$res['sent']} sent, {$res['failed']} failed.";
+            header('Location: ' . url('/superadmin/settings?success=email_queue_processed'));
+        }
+        exit;
     }
 
     /**
@@ -310,18 +576,31 @@ class SuperAdminController {
             $db = Database::getInstance();
             $db->beginTransaction();
 
-            $stmt = $db->prepare("
+            $stmt_upd = $db->prepare("
+                UPDATE settings
+                SET setting_value = :value, updated_at = CURRENT_TIMESTAMP
+                WHERE university_id IS NULL AND setting_key = :key
+            ");
+            $stmt_ins = $db->prepare("
                 INSERT INTO settings (setting_key, setting_value, university_id)
                 VALUES (:key, :value, NULL)
-                ON CONFLICT (university_id, setting_key) 
-                DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = CURRENT_TIMESTAMP
             ");
 
             foreach ($configs as $key => $value) {
-                $stmt->execute([
-                    'key' => $key,
-                    'value' => $value
+                $key_str = trim((string)$key);
+                if ($key_str === '') {
+                    continue;
+                }
+                $stmt_upd->execute([
+                    'key'   => $key_str,
+                    'value' => (string)$value
                 ]);
+                if ($stmt_upd->rowCount() === 0) {
+                    $stmt_ins->execute([
+                        'key'   => $key_str,
+                        'value' => (string)$value
+                    ]);
+                }
             }
 
             $db->commit();
@@ -356,27 +635,54 @@ class SuperAdminController {
                     JOIN roles r ON u.role_id = r.id 
                     WHERE r.name = 'election_commissioner'
                 ")->fetchColumn(),
-                'voters' => (int)$db->query("SELECT COUNT(*) FROM users WHERE role_id = 4 AND status = 'verified'")->fetchColumn(),
+                'voters' => (int)$db->query("
+                    SELECT COUNT(*) FROM users u
+                    JOIN roles r ON u.role_id = r.id
+                    WHERE r.name = 'student' AND u.status = 'verified'
+                ")->fetchColumn(),
                 'elections' => (int)$db->query("SELECT COUNT(*) FROM elections")->fetchColumn(),
                 'votes' => (int)$db->query("SELECT COUNT(*) FROM votes")->fetchColumn()
             ];
 
-            // Fetch per-university statistics
+            // Fetch per-university statistics (unique voters participated fixes >100% multi-position turnout bug)
             $univ_stats = $db->query("
                 SELECT univ.id, univ.name, univ.slug, univ.status,
                        COUNT(DISTINCT u.id) as total_voters,
                        (SELECT COUNT(*) FROM elections WHERE university_id = univ.id) as total_elections,
-                       (SELECT COUNT(*) FROM votes WHERE election_id IN (SELECT id FROM elections WHERE university_id = univ.id)) as total_votes
+                       (SELECT COUNT(*) FROM votes WHERE election_id IN (SELECT id FROM elections WHERE university_id = univ.id)) as total_votes,
+                       (SELECT COUNT(DISTINCT vl.user_id) FROM vote_logs vl JOIN elections el ON vl.election_id = el.id WHERE el.university_id = univ.id) as unique_voters_participated
                 FROM universities univ
-                LEFT JOIN users u ON univ.id = u.university_id AND u.role_id = 4 AND u.status = 'verified'
+                LEFT JOIN (
+                    SELECT u2.id, u2.university_id
+                    FROM users u2
+                    JOIN roles r2 ON u2.role_id = r2.id
+                    WHERE r2.name = 'student' AND u2.status = 'verified'
+                ) u ON univ.id = u.university_id
                 GROUP BY univ.id, univ.name, univ.slug, univ.status
                 ORDER BY univ.name ASC
             ")->fetchAll() ?: [];
+
+            // Compute top 10 active tenants for horizontal bar chart
+            $top_sorted = $univ_stats;
+            usort($top_sorted, fn($a, $b) => ((int)$b['total_voters'] <=> (int)$a['total_voters']) ?: ((int)$b['total_votes'] <=> (int)$a['total_votes']));
+            $top_universities = array_slice(array_filter($top_sorted, fn($r) => (int)$r['total_voters'] > 0 || (int)$r['total_elections'] > 0), 0, 10);
+
+            // Paginate the full table (25 rows per page)
+            $page = max(1, (int)($_GET['page'] ?? 1));
+            $per_page = 25;
+            $total_univ_stats = count($univ_stats);
+            $total_pages = max(1, (int)ceil($total_univ_stats / $per_page));
+            if ($page > $total_pages) $page = $total_pages;
+            $univ_stats = array_slice($univ_stats, ($page - 1) * $per_page, $per_page);
 
         } catch (Exception $e) {
             error_log("Failed to load global analytics: " . $e->getMessage());
             $totals = ['universities' => 0, 'commissioners' => 0, 'voters' => 0, 'elections' => 0, 'votes' => 0];
             $univ_stats = [];
+            $top_universities = [];
+            $page = 1;
+            $total_univ_stats = 0;
+            $total_pages = 1;
         }
 
         require_once dirname(__DIR__) . '/views/templates/header.php';
@@ -398,8 +704,29 @@ class SuperAdminController {
         $limit = 25;
         $offset = ($page - 1) * $limit;
 
+        $health = [
+            'db_driver'     => defined('DB_DRIVER') ? DB_DRIVER : 'unknown',
+            'db_online'     => false,
+            'db_version'    => '',
+            'db_latency_ms' => null,
+            'ssl_mode'      => (defined('DB_DRIVER') && DB_DRIVER === 'pgsql' && defined('DB_SSLMODE')) ? DB_SSLMODE : 'n/a (local)',
+            'memory_limit'  => ini_get('memory_limit') ?: 'n/a',
+            'disk_free'     => 'n/a',
+        ];
+        $disk_bytes = @disk_free_space(dirname(__DIR__));
+        if ($disk_bytes !== false) {
+            $health['disk_free'] = round($disk_bytes / (1024 * 1024 * 1024), 2) . ' GB free';
+        }
+
         try {
             $db = Database::getInstance();
+            $t0 = microtime(true);
+            $db_ver = $db->getAttribute(PDO::ATTR_SERVER_VERSION);
+            $db->query("SELECT 1")->fetchColumn();
+            $health['db_latency_ms'] = round((microtime(true) - $t0) * 1000, 1);
+            $health['db_online'] = true;
+            $health['db_version'] = (string)$db_ver;
+            $health['db_driver'] = (string)$db->getAttribute(PDO::ATTR_DRIVER_NAME);
 
             // Fetch active sessions count
             $active_sessions = (int)$db->query("SELECT COUNT(*) FROM sessions")->fetchColumn();
@@ -414,7 +741,7 @@ class SuperAdminController {
             ";
             $params = [];
             if (!empty($search)) {
-                $log_sql .= " AND (al.action ILIKE :search OR al.details ILIKE :search OR u.full_name ILIKE :search OR univ.name ILIKE :search)";
+                $log_sql .= " AND (LOWER(al.action) LIKE LOWER(:search) OR LOWER(al.details) LIKE LOWER(:search) OR LOWER(u.full_name) LIKE LOWER(:search) OR LOWER(univ.name) LIKE LOWER(:search))";
                 $params['search'] = '%' . $search . '%';
             }
             $log_sql .= " ORDER BY al.created_at DESC LIMIT :limit OFFSET :offset";
@@ -437,7 +764,7 @@ class SuperAdminController {
                 WHERE 1=1
             ";
             if (!empty($search)) {
-                $count_sql .= " AND (al.action ILIKE :search OR al.details ILIKE :search OR u.full_name ILIKE :search OR univ.name ILIKE :search)";
+                $count_sql .= " AND (LOWER(al.action) LIKE LOWER(:search) OR LOWER(al.details) LIKE LOWER(:search) OR LOWER(u.full_name) LIKE LOWER(:search) OR LOWER(univ.name) LIKE LOWER(:search))";
             }
             $count_stmt = $db->prepare($count_sql);
             $count_params = [];
@@ -554,7 +881,7 @@ class SuperAdminController {
             ]);
         } catch (Exception $e) {
             error_log("SuperAdminController::get_depts_and_batches error: " . $e->getMessage());
-            json_response(false, 'Database error: ' . $e->getMessage());
+            json_response(false, 'Unable to load academic units right now.', [], 500);
         }
     }
 
@@ -584,6 +911,19 @@ class SuperAdminController {
 
         if ($uni_id <= 0 || empty($student_id) || empty($full_name) || empty($email) || $role_id <= 0 || empty($password)) {
             header('Location: ' . url('/superadmin/users?error=missing_fields'));
+            exit;
+        }
+        if (
+            strlen($student_id) > 50 ||
+            mb_strlen($full_name, 'UTF-8') > 150 ||
+            strlen($email) > 150 ||
+            !filter_var($email, FILTER_VALIDATE_EMAIL) ||
+            !validate_phone($phone) ||
+            !in_array($status, ['pending', 'verified', 'suspended', 'rejected'], true) ||
+            !in_array($commissioner_scope, ['university', 'department', 'combined'], true) ||
+            !is_valid_tenant_academic_unit($uni_id, $dept_id > 0 ? $dept_id : null, $batch_id > 0 ? $batch_id : null)
+        ) {
+            header('Location: ' . url('/superadmin/users?error=invalid_fields'));
             exit;
         }
 
@@ -619,7 +959,13 @@ class SuperAdminController {
                 'photo'         => null
             ];
 
-            if ($role_id === 2) { // 2 = commissioner
+            $target_role_name = Policy::getRoleNameById($role_id);
+            if ($target_role_name === null) {
+                header('Location: ' . url('/superadmin/users?error=invalid_role'));
+                exit;
+            }
+
+            if ($target_role_name === 'election_commissioner') {
                 $user_data['commissioner_scope'] = $commissioner_scope;
                 $user_data['commissioner_departments'] = $commissioner_departments;
             } else {
@@ -629,8 +975,9 @@ class SuperAdminController {
 
             $new_user_id = User::create($user_data);
             if ($new_user_id > 0) {
+                User::syncCommissionerDepartments($new_user_id, (string)($user_data['commissioner_departments'] ?? ''));
                 // If it is non-student, verify email automatically
-                if ($role_id !== 4) {
+                if ($target_role_name !== 'student') {
                     $db->prepare("UPDATE users SET email_verified = TRUE WHERE id = :id")->execute(['id' => $new_user_id]);
                 }
                 log_audit('user_created_by_superadmin', "Created user: $full_name (Role ID: $role_id, Email: $email)", $uni_id, $_SESSION['user_id']);
@@ -672,16 +1019,54 @@ class SuperAdminController {
             header('Location: ' . url('/superadmin/users?error=missing_fields'));
             exit;
         }
+        if (
+            strlen($student_id) > 50 ||
+            mb_strlen($full_name, 'UTF-8') > 150 ||
+            strlen($email) > 150 ||
+            !filter_var($email, FILTER_VALIDATE_EMAIL) ||
+            !validate_phone($phone) ||
+            !in_array($status, ['pending', 'verified', 'suspended', 'rejected'], true) ||
+            !in_array($commissioner_scope, ['university', 'department', 'combined'], true)
+        ) {
+            header('Location: ' . url('/superadmin/users?error=invalid_fields'));
+            exit;
+        }
 
         try {
             $db = Database::getInstance();
             
-            // Get original user details
-            $stmt_orig = $db->prepare("SELECT university_id, email, student_id FROM users WHERE id = :id LIMIT 1");
+            // Get original user details including role name
+            $stmt_orig = $db->prepare("
+                SELECT u.university_id, u.email, u.student_id, u.status, r.name AS role_name
+                FROM users u
+                JOIN roles r ON u.role_id = r.id
+                WHERE u.id = :id LIMIT 1
+            ");
             $stmt_orig->execute(['id' => $id]);
             $orig = $stmt_orig->fetch();
             if (!$orig) {
                 header('Location: ' . url('/superadmin/users?error=user_not_found'));
+                exit;
+            }
+
+            $target_role_name = Policy::getRoleNameById($role_id);
+            if ($target_role_name === null) {
+                header('Location: ' . url('/superadmin/users?error=invalid_role'));
+                exit;
+            }
+
+            // Prevent self-lockout and protect last verified super_admin
+            if ($id === (int)$_SESSION['user_id'] && ($target_role_name !== 'super_admin' || $status !== 'verified')) {
+                header('Location: ' . url('/superadmin/users?error=cannot_lock_out_self'));
+                exit;
+            }
+            if (
+                $orig['role_name'] === 'super_admin' &&
+                $orig['status'] === 'verified' &&
+                ($target_role_name !== 'super_admin' || $status !== 'verified') &&
+                $this->countVerifiedSuperAdmins() <= 1
+            ) {
+                header('Location: ' . url('/superadmin/users?error=cannot_remove_last_superadmin'));
                 exit;
             }
 
@@ -719,7 +1104,7 @@ class SuperAdminController {
                 'batch_id'      => $batch_id > 0 ? $batch_id : null
             ];
 
-            if ($role_id === 2) { // 2 = commissioner
+            if ($target_role_name === 'election_commissioner') {
                 $update_data['commissioner_scope'] = $commissioner_scope;
                 $update_data['commissioner_departments'] = $commissioner_departments;
             } else {
@@ -728,6 +1113,7 @@ class SuperAdminController {
             }
 
             if (User::updateUser($id, $update_data)) {
+                User::syncCommissionerDepartments($id, (string)($update_data['commissioner_departments'] ?? ''));
                 log_audit('user_updated_by_superadmin', "Updated user ID $id: $full_name (Role: $role_id)", $uni_id, $_SESSION['user_id']);
                 header('Location: ' . url('/superadmin/users?success=user_updated'));
             } else {
@@ -801,10 +1187,18 @@ class SuperAdminController {
         }
 
         try {
-            // Get details for audit logging
+            // Get details for audit logging and last-superadmin check
             $user = User::findById($id);
             if (!$user) {
                 header('Location: ' . url('/superadmin/users?error=user_not_found'));
+                exit;
+            }
+            if (
+                ($user['role_name'] ?? '') === 'super_admin' &&
+                ($user['status'] ?? '') === 'verified' &&
+                $this->countVerifiedSuperAdmins() <= 1
+            ) {
+                header('Location: ' . url('/superadmin/users?error=cannot_remove_last_superadmin'));
                 exit;
             }
 
@@ -822,18 +1216,23 @@ class SuperAdminController {
     }
 
     /**
-     * Switch session context to a specific university tenant or global system mode.
+     * POST: Switch session context to a specific university tenant or global system mode.
      */
     public function switch_context(): void {
         $this->checkAccess();
-        
-        $uni_id = (int)($_GET['university_id'] ?? 0);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf_token($_POST['csrf_token'] ?? '')) {
+            header('Location: ' . url('/superadmin/universities?error=invalid_request'));
+            exit;
+        }
+
+        $uni_id = (int)($_POST['university_id'] ?? 0);
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
 
         if ($uni_id === 0) {
-            unset($_SESSION['university_id']);
+            $_SESSION['university_id']   = 0;
+            $_SESSION['global_mode']     = true;
             $_SESSION['university_slug'] = '';
             $_SESSION['university_name'] = 'Global System';
             log_audit('superadmin_context_cleared', "Super Admin reset context to Global System mode", null, $_SESSION['user_id']);
@@ -848,6 +1247,7 @@ class SuperAdminController {
             $univ = $stmt->fetch();
 
             if ($univ) {
+                unset($_SESSION['global_mode']);
                 $_SESSION['university_id']   = (int)$univ['id'];
                 $_SESSION['university_slug'] = $univ['slug'];
                 $_SESSION['university_name'] = $univ['name'];
@@ -904,21 +1304,37 @@ class SuperAdminController {
             exit;
         }
         $user_id = (int)($_POST['user_id'] ?? 0);
-        if ($user_id > 0) {
-            try {
-                $db = Database::getInstance();
-                $stmt = $db->prepare("SELECT university_id FROM users WHERE id = :id LIMIT 1");
-                $stmt->execute(['id' => $user_id]);
-                $uni_id = (int)$stmt->fetchColumn();
-
-                if (User::updateStatus($user_id, 'suspended')) {
-                    log_audit('user_suspended', "Suspended user ID: $user_id", $uni_id, $_SESSION['user_id']);
-                    header('Location: ' . url('/superadmin/users?success=user_suspended'));
-                    exit;
-                }
-            } catch (Exception $e) {
-                error_log("SuperAdminController::suspend_user error: " . $e->getMessage());
+        if ($user_id <= 0) {
+            header('Location: ' . url('/superadmin/users?error=action_failed'));
+            exit;
+        }
+        if ($user_id === (int)$_SESSION['user_id']) {
+            header('Location: ' . url('/superadmin/users?error=cannot_lock_out_self'));
+            exit;
+        }
+        try {
+            $target = User::findById($user_id);
+            if (!$target) {
+                header('Location: ' . url('/superadmin/users?error=user_not_found'));
+                exit;
             }
+            if (
+                ($target['role_name'] ?? '') === 'super_admin' &&
+                ($target['status'] ?? '') === 'verified' &&
+                $this->countVerifiedSuperAdmins() <= 1
+            ) {
+                header('Location: ' . url('/superadmin/users?error=cannot_remove_last_superadmin'));
+                exit;
+            }
+            $uni_id = (int)$target['university_id'];
+
+            if (User::updateStatus($user_id, 'suspended', $uni_id)) {
+                log_audit('user_suspended', "Suspended user ID: $user_id", $uni_id, $_SESSION['user_id']);
+                header('Location: ' . url('/superadmin/users?success=user_suspended'));
+                exit;
+            }
+        } catch (Exception $e) {
+            error_log("SuperAdminController::suspend_user error: " . $e->getMessage());
         }
         header('Location: ' . url('/superadmin/users?error=action_failed'));
         exit;
@@ -934,21 +1350,37 @@ class SuperAdminController {
             exit;
         }
         $user_id = (int)($_POST['user_id'] ?? 0);
-        if ($user_id > 0) {
-            try {
-                $db = Database::getInstance();
-                $stmt = $db->prepare("SELECT university_id FROM users WHERE id = :id LIMIT 1");
-                $stmt->execute(['id' => $user_id]);
-                $uni_id = (int)$stmt->fetchColumn();
-
-                if (User::updateStatus($user_id, 'rejected')) {
-                    log_audit('user_rejected', "Rejected user ID: $user_id", $uni_id, $_SESSION['user_id']);
-                    header('Location: ' . url('/superadmin/users?success=user_rejected'));
-                    exit;
-                }
-            } catch (Exception $e) {
-                error_log("SuperAdminController::reject_user error: " . $e->getMessage());
+        if ($user_id <= 0) {
+            header('Location: ' . url('/superadmin/users?error=action_failed'));
+            exit;
+        }
+        if ($user_id === (int)$_SESSION['user_id']) {
+            header('Location: ' . url('/superadmin/users?error=cannot_lock_out_self'));
+            exit;
+        }
+        try {
+            $target = User::findById($user_id);
+            if (!$target) {
+                header('Location: ' . url('/superadmin/users?error=user_not_found'));
+                exit;
             }
+            if (
+                ($target['role_name'] ?? '') === 'super_admin' &&
+                ($target['status'] ?? '') === 'verified' &&
+                $this->countVerifiedSuperAdmins() <= 1
+            ) {
+                header('Location: ' . url('/superadmin/users?error=cannot_remove_last_superadmin'));
+                exit;
+            }
+            $uni_id = (int)$target['university_id'];
+
+            if (User::updateStatus($user_id, 'rejected', $uni_id)) {
+                log_audit('user_rejected', "Rejected user ID: $user_id", $uni_id, $_SESSION['user_id']);
+                header('Location: ' . url('/superadmin/users?success=user_rejected'));
+                exit;
+            }
+        } catch (Exception $e) {
+            error_log("SuperAdminController::reject_user error: " . $e->getMessage());
         }
         header('Location: ' . url('/superadmin/users?error=action_failed'));
         exit;

@@ -1,0 +1,1629 @@
+================================================================================
+  UNIVERSITY ELECTION MANAGEMENT PLATFORM (UEMP)
+  MASTER ENGINEERING UPDATE, FIX, IMPROVEMENT & FEATURE ROADMAP (Update.txt)
+================================================================================
+Repository : g:\GUB\UEMP
+Prepared   : 2026-12-28 | Deep Re-Audit Updated: 2026-12-29
+Scope      : Complete line-by-line audit of all PHP, SQL, CSS, JS, PWA, .htaccess,
+             installer, CI/CD, Docker, docs, git tracking, academic DB catalog
+             (184 universities), inline-style/accessibility debt, and E2E suite.
+Note       : All real credentials/tokens/hashes are intentionally redacted here.
+Legend     : [x] Done & verified   [~] Partial (remaining sub-tasks listed)
+             [!] Owner action      [ ] Not started
+
+LIVE SNAPSHOT METRICS (2026-12-29):
+  - Universities : 184 active (179 w/ domain; 184 Asia/Dhaka)
+  - Structure    : 806 active faculties | 2,489 active depts/institutes
+  - Batches      : 110,438 active | 94,178 archived | 0 dupes | 50 MB PG DB
+  - Calendars    : 79 Semester | 53 Trimester | 52 Bi-Semester
+  - UI/CSS Debt  : 1,100+ inline style= attrs | 14 <style> blocks
+                   78 hardcoded dark rgba() inline BGs | 19 native confirm/alert
+                   0 colorful surrogate-pair emojis left in views/
+  - Monoliths    : AdminController (84 KB), SuperAdminController (54 KB),
+                   AuthController (50 KB), UserController (36 KB),
+                   election_management.php (44 KB), superadmin/users.php (43 KB)
+  - Assets       : Logo/UEMP logo.png (1.24 MB), assets/images/logo_512.png (212 KB)
+
+SEVERITY & ACTION LEGEND:
+  [CRITICAL] Active exploit, account takeover, RCE, data leak, or vote break
+  [HIGH]     Major security flaw, broken core flow, or tenant boundary gap
+  [MEDIUM]   Functional bug, routing defect, dead code, or UX/perf issue
+  [LOW]      Code quality, asset bloat, hygiene, or nice-to-have polish
+  [FIX]      Repair broken or vulnerable existing behavior
+  [IMPROVE]  Harden, refactor, or optimize existing working code
+  [ADD]      New feature, safeguard, tooling, or missing capability
+  [REMOVE]   Delete unsafe, dead, duplicated, or exposed artifacts
+
+================================================================================
+TABLE OF CONTENTS (22 PHASES + APPENDICES)
+================================================================================
+  PHASE 0  — Emergency Containment, Secrets & Exposure Lockdown
+  PHASE 1  — Authentication, Password Reset & Account Takeover Fixes
+  PHASE 2  — File Upload Hardening, Backup Security & RCE Prevention
+  PHASE 3  — XSS, CSS Injection, DOM Safety & Security Headers (CSP/HSTS)
+  PHASE 4  — Multi-Tenancy, Cross-Tenant IDORs & Slug Hijacking Prevention
+  PHASE 5  — RBAC, Authorization Policies & Least-Privilege Separation
+  PHASE 6  — Election Integrity, Lifecycle State Machine & Ballot Validation
+  PHASE 7  — Voting Cryptography, Ballot Anonymity & Receipt Redesign
+  PHASE 8  — Database Schema, Constraints, Triggers & SQLite/PG Portability
+  PHASE 9  — Front Controller, Routing, Session Security & Shared-Lab Hardening
+  PHASE 10 — Core Functional Bugs, Dead Code & Unwired Settings
+  PHASE 11 — Input Validation, Form UX, Error Handling & Flash Messaging
+  PHASE 12 — Performance, N+1 Queries, Caching & Asset Optimization
+  PHASE 13 — Frontend Architecture, CSS Design System & Light/Dark Theme
+  PHASE 14 — JavaScript Refactoring, Modals, Accessibility & Mobile UX
+  PHASE 15 — PWA, Service Worker & Offline Resilience
+  PHASE 16 — Email/SMTP, Notifications, Messaging & Debate Enhancements
+  PHASE 17 — Missing Admin, Commissioner & Academic Management Features
+  PHASE 18 — Enterprise Features (MFA, SSO, E2E Bulletin Board, API, i18n)
+  PHASE 19 — Automated Testing, Security QA & Static Analysis
+  PHASE 20 — DevOps, CI/CD, Deployment, Observability, Compliance & Docs
+  PHASE 21 — Academic Data Quality & 184-University Catalog Accuracy (NEW)
+  PHASE 22 — Enterprise UI/UX Design System, Polish & Visual Craft (NEW)
+  APPENDIX — Complete File-by-File Mapping + Dead/Leftover Inventory
+
+================================================================================
+PHASE 0 — EMERGENCY CONTAINMENT, SECRETS & EXPOSURE LOCKDOWN (DO FIRST)
+================================================================================
+[!] 0.1  [CRITICAL][REMOVE] Rotate ALL exposed credentials immediately (USER ACTION REQUIRED)
+         - Rotate Supabase PostgreSQL pooler password hardcoded in
+           config/app_config.php (lines 25-30).
+         - Rotate passwords for every account listed in credentials.txt
+           (Super Admin, Commissioners, Admins, Students across 7 tenants —
+           all currently share the same weak default password).
+         - Truncate/invalidate all active rows in `sessions` table in both
+           PostgreSQL and local `database.sqlite` (which currently stores 2
+           serialized active sessions in git!).
+
+[~] 0.2  [CRITICAL][REMOVE] Purge sensitive & debug files from disk + git history (verified 2026-12-29: ALL sensitive/debug files untracked via git rm --cached incl. tests/check_comm.php & tests/e2e/test_state.txt; config/app_config.php is now env-only with zero hardcoded secrets; history rewrite via git filter-repo pending owner push)
+         - Use `git filter-repo` or BFG to remove from ALL commits:
+             * config/app_config.php (plaintext DB host, user, password)
+             * credentials.txt (plaintext account matrix)
+             * database.sqlite (users, votes, active sessions)
+             * config/install.lock (installation sentinel)
+             * Public/uploads/* (9 tracked user/candidate photos; keep only
+               .htaccess / .gitkeep)
+             * debug_routing.txt (170 KB / 8,070 lines)
+             * debug_dashboard.txt (Super Admin $_SESSION + csrf_token!)
+             * debug_create_error.txt (SQL error stack trace)
+             * tests/e2e/test_state.txt
+             * tests/php_server.log & tests/php_server_browser.log
+             * tests/check_comm.php (stray debug script)
+         - Clean up uncommitted deletions in `git status`: `UEMP.txt` and
+           `"pro arch.txt"`.
+
+[x] 0.3  [CRITICAL][FIX] Delete live debug file-writing calls
+         - index.php (L150-157): Remove `file_put_contents(__DIR__ .
+           '/debug_routing.txt', $log_data, FILE_APPEND)`.
+         - controllers/AdminController.php (L24): Remove
+           `file_put_contents(dirname(__DIR__) . '/debug_dashboard.txt',
+           print_r($_SESSION, true))`.
+
+[x] 0.4  [CRITICAL][IMPROVE] Move secrets & config to environment (.env)
+         - Add `.env.example` (placeholders only) covering:
+           APP_ENV, APP_DEBUG, BASE_URL, DB_DRIVER, DB_HOST, DB_PORT, DB_NAME,
+           DB_USER, DB_PASS, DB_SSLMODE, DB_SSLROOTCERT, DB_TIMEOUT,
+           TRUSTED_PROXIES, MAIL_DRIVER, SMTP_HOST, SMTP_PORT, SMTP_USER,
+           SMTP_PASS, SMTP_ENCRYPTION, MAIL_FROM, APP_KEY, APP_TIMEZONE.
+         - Load env vars in config/app_config.php; default `UEMP_DEBUG=false`
+           (`display_errors=0`, `log_errors=1`, log file outside webroot).
+
+[x] 0.5  [CRITICAL][FIX] Update .gitignore completely
+         - Ignore: `.env`, `.env.*` (except `!.env.example`),
+           `config/app_config.php`, `config/install.lock`, `credentials.txt`,
+           `*.sqlite`, `*.sqlite3`, `*.db`, `*.sql.bak`, `Public/uploads/*`
+           (keep `.htaccess`/`.gitkeep`), `tests/e2e/test_state.txt`,
+           `tests/e2e/error_screenshot.png`, `tests/*.log`, `vendor/`,
+           `storage/logs/`, `storage/backups/`.
+
+[x] 0.6  [CRITICAL][FIX] Block direct HTTP download of non-public files
+         - .htaccess (root): Deny access to `.git`, `.env*`, `database.sql`,
+           `database.sqlite`, `*.db`, `*.sql`, `*.log`, `credentials.txt`,
+           `debug_*.txt`, `Update.txt`, `README.md`, `LICENSE`, `composer.*`,
+           and folders `config/`, `controllers/`, `models/`, `middleware/`,
+           `views/`, `tests/`, `storage/`, `Logo/`.
+         - router.php (L11-14): Replace blind `return false;` with a strict
+           allowlist of static prefixes (`/assets/`, `/Public/uploads/`,
+           `/Public/manifest.json`, `/Public/offline.html`, `/sw.js`,
+           `/favicon.ico`) + `realpath()` traversal guard.
+         - Long-term: Move webroot to `Public/` so app code sits outside the
+           HTTP document root completely.
+
+[x] 0.7  [CRITICAL][FIX] Kill silent PostgreSQL -> SQLite split-brain fallback
+         - config/database.php (L40-62):
+           * Select driver explicitly via `DB_DRIVER` env (`pgsql` | `sqlite`).
+           * NEVER silently fail over from PostgreSQL to SQLite in production!
+           * On DB outage, log internally and return HTTP 503 with safe error
+             page (never leak `$e->getMessage()` when `APP_DEBUG=false`).
+           * Add `PDO::ATTR_TIMEOUT => 5` on PostgreSQL connection.
+           * On SQLite (dev/test only), enforce `PRAGMA foreign_keys = ON`,
+             `PRAGMA journal_mode = WAL`, and `PRAGMA busy_timeout = 5000`.
+
+================================================================================
+PHASE 1 — AUTHENTICATION, PASSWORD RESET & ACCOUNT TAKEOVER FIXES
+================================================================================
+[x] 1.1  [CRITICAL][FIX] Patch Password Reset OTP Takeover
+         - Files: controllers/AuthController.php (L541-699),
+           views/auth/reset_password.php (L14-59), views/auth/login.php (L47-55)
+         - Remove `&code=<OTP>` from redirect URL in `forgot_password_submit()`.
+         - Remove `$_SESSION['debug_reset_otp']` and `$_SESSION['debug_reset_email']`
+           and the inline "Local Dev Notice" HTML box in `reset_password.php`.
+         - Return identical redirect/message whether email exists or not
+           (eliminate user/email enumeration).
+         - Hash OTP at rest using HMAC-SHA256 (`APP_KEY`) or `password_hash()`.
+         - Add `attempts INT DEFAULT 0`, `used_at TIMESTAMPTZ`, and
+           `university_id INT` to `password_resets`; invalidate after 5 wrong
+           attempts; shorten expiry from 30 min to 10-15 min.
+         - Add per-IP AND per-email rate limiting on BOTH
+           `forgot_password_submit()` (e.g. 3/15m) and `reset_password_submit()`
+           (e.g. 5/15m).
+         - Revoke ALL active rows in `sessions` for that `user_id` immediately
+           after a successful password reset.
+         - Delete dead/spoofable `?success=password_reset_sent&reset_token=`
+           link renderer in views/auth/login.php (L47-55).
+
+[x] 1.2  [HIGH][FIX] Stop Exposing `password_hash` & `session_data` Across Models & DOM HTML (verified 2026-12-29: zero password_hash leaks; AdminController::sessions() no longer selects s.session_data; explicit projections added to CampaignPage, Position, Notification, Announcement, Backup)
+         - CRITICAL DOM LEAK: views/superadmin/users.php (L291) calls
+           `openEditModal(<?php echo json_encode($user, ...) ?>)` — and
+           `User::searchAllUsers()` runs `SELECT u.*`, dumping EVERY user's
+           bcrypt `password_hash` (INCLUDING Super Admin!) right into the HTML
+           source code!
+         - Fix:
+           * Create explicit column projection constant in models/User.php
+             (`PUBLIC_COLUMNS` excluding `password_hash`).
+           * Only fetch `password_hash` inside dedicated auth methods
+             (`findForAuthByEmail`, `findForAuthByStudentId`, `getPasswordHashById`).
+           * Replace `SELECT *` in models/User.php, models/Election.php,
+             models/CampaignPage.php, models/Position.php, models/Notification.php,
+             models/Candidate.php, SuperAdminController.php, UserController.php.
+
+[x] 1.3  [HIGH][FIX] Fix IP Spoofing & Broken Login Rate Limiting
+         - Files: helpers.php (L176-180, L224-234),
+           controllers/AuthController.php (L151-173)
+         - Only trust `HTTP_X_FORWARDED_FOR` / `HTTP_CLIENT_IP` when
+           `REMOTE_ADDR` is in configured `TRUSTED_PROXIES`; validate with
+           `filter_var($ip, FILTER_VALIDATE_IP)`.
+         - Use the exact same `get_client_ip()` inside `log_audit()` (currently
+           inconsistent with `REMOTE_ADDR`).
+         - Add per-account/identifier rate limiting + progressive lockout
+           (defeats distributed IP-rotating brute force).
+         - Replace PG-only `INTERVAL '5 minutes'` with bound PHP UTC timestamp.
+         - Run dummy `password_verify()` on unknown users to prevent timing
+           based account enumeration.
+         - Do NOT silently swallow rate-limit DB failures (fail closed or use
+           secondary limiter).
+
+[x] 1.4  [HIGH][FIX] Block Login for Suspended Universities & Verify Status
+         - controllers/AuthController.php (`login_submit`): Check the user's
+           university `status === 'suspended'` (block non-super_admin login).
+         - Also verify `email_verified` if enabled by settings.
+         - Prevent password reuse / require current password + strong policy on
+           `UserController::change_password()` and revoke other sessions on
+           password change.
+
+[x] 1.5  [HIGH][FIX] Enforce Strong Password Policy Consistently
+         - Align client regex in views/auth/register.php (L379, `/[^A-Za-z0-9]/`)
+           with server `is_strong_password()` in helpers.php (L211, `/[^\w]/` —
+           underscore `_` currently passes client JS and fails server PHP!).
+         - Enforce `is_strong_password()` in:
+             * `SuperAdminController::create_commissioner()` (currently missing!)
+             * `install.php` Step 4 (currently only checks `strlen >= 8`!)
+         - Consider adding max password length (72 bytes for bcrypt truncation
+           safety) and common-password / breached-password check.
+         - Optionally support `PASSWORD_ARGON2ID` when available with automatic
+           `password_needs_rehash()` upgrade on login.
+
+[x] 1.6  [HIGH][FIX] Enforce CSRF on Logout & Convert GET Auth Actions
+         - controllers/AuthController.php (`logout`, L251-279): Convert from GET
+           to POST + CSRF token (update navbar + mobile drawer in header.php).
+         - Regenerate CSRF token on login, logout, and privilege changes.
+
+================================================================================
+PHASE 2 — FILE UPLOAD HARDENING, BACKUP SECURITY & RCE PREVENTION
+================================================================================
+[x] 2.1  [CRITICAL][FIX] Remove Arbitrary SQL Execution in restore_backup()
+         - Files: controllers/AdminController.php (L748-780),
+           views/admin/backups.php (L68-82)
+         - Never execute browser-uploaded raw SQL via `$db->exec($sql_content)`.
+         - Preferred: Perform DB restores solely via ops CLI (`pg_restore`/
+           `psql`) from encrypted off-site backups.
+         - If UI restore is kept: restrict strictly to `super_admin`, require
+           password re-authentication, HMAC-signed UEMP archive format, strict
+           schema/table allowlist, dry-run validation, maintenance lock, and
+           full audit event.
+
+[~] 2.2  [CRITICAL][FIX] Fix Polyglot File Upload RCE (All 4 Upload Handlers) (UploadService + magic/MIME/size/tag checks + orphan cleanup done; GD re-encode auto-activates once php-gd is enabled)
+         - Files:
+             * controllers/AuthController.php (L380-416, `register_submit`)
+             * controllers/AdminController.php (L889-911, `create_candidate`)
+             * controllers/UserController.php (L277-302, `campaign_update`)
+             * controllers/UserController.php (L377-409, `update_profile`)
+         - Create centralized `UploadService::storeImage()`:
+             1. Verify `is_uploaded_file($tmp)` & `$_FILES[...]['error']`.
+             2. Validate MIME with `finfo_file(FILEINFO_MIME_TYPE)` against
+                allowlist `['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp']`.
+             3. Derive extension STRICTLY from MIME map — NEVER from user
+                `pathinfo($_FILES[...]['name'], PATHINFO_EXTENSION)`.
+             4. Validate dimensions & image header via `getimagesize($tmp)`
+                (max 4096x4096; reject zero/corrupt/huge decompression bombs).
+             5. Re-encode via GD/Imagick (strips EXIF/GPS & destroys embedded
+                PHP polyglot payloads).
+             6. Generate UUID/random filename, enforce size caps (2 MB avatar,
+                5 MB banner), set mode `0644`.
+             7. Roll back / delete new file if DB save fails (no orphans).
+             8. Delete previous file safely (`basename()` check) when replaced.
+         - Fix `UserController::campaign_update()` (L276): Never trust
+           `$_POST['current_banner']` — fetch existing banner from DB!
+         - Also return error messages cleanly when candidate photo upload fails
+           in `AdminController::create_candidate()` / `campaign_update()`
+           (currently silently ignores invalid file uploads!).
+
+[x] 2.3  [CRITICAL][FIX] Restrict & Fix Cross-Tenant Backups (verified 2026-12-29: super_admin-only + POST+CSRF + password re-authentication via requireBackupReauth() + audit on failure + no-store + safe quoting + excluded sessions/password_resets + ZIP finally cleanup)
+         - Files: controllers/AdminController.php (L604-746),
+           views/admin/backups.php
+         - Currently ANY `university_admin` or `election_commissioner` can
+           download ALL 24 tables across ALL universities (including
+           `password_hash`, `sessions.session_data`, `password_resets`,
+           `vote_logs`, `votes.receipt_token`) and ALL tenants' uploads ZIP!
+         - Fix:
+             * Restrict full DB + full uploads backup strictly to `super_admin`
+               with POST + CSRF + password re-authentication.
+             * For university admins, offer only redacted, tenant-scoped CSV
+               exports (never `password_hash`, `sessions`, `password_resets`,
+               or `vote_logs`!).
+             * Fix `download_db_backup()` bugs:
+               - Stop prepending `database.sql` (already has `DROP TABLE`)
+                 right before `TRUNCATE TABLE ... CASCADE`.
+               - Stop leaving numeric strings (`'00123'`, `'1e5'`) unquoted
+                 (`is_numeric($val)` corrupts student IDs on restore — check
+                 `is_int()` / `is_float()` only!).
+               - Quote table/column identifiers properly.
+               - Use `try/finally` to guarantee temp ZIP deletion in
+                 `download_uploads_backup()` even on error/abort.
+               - Exclude `.htaccess` / dotfiles from uploads ZIP.
+               - Add `Cache-Control: no-store` on downloads.
+               - Prefer `pg_dump` (custom encrypted format) over hand-rolled
+                 PHP SQL string dumping.
+
+[x] 2.4  [HIGH][FIX] Secure install.php Against Code Injection & Hijacking
+         - File: install.php (1,002 lines)
+         - Add CSRF tokens to every POST action.
+         - Enforce sequential step state server-side (cannot POST step 3/4
+           directly).
+         - Replace `preg_replace` + `addslashes()` in `write_db_config()`
+           (L154-168) — `$1`/`\0` backreferences mangle passwords and quotes
+           risk PHP injection! Write `.env` safely or use `var_export()`.
+         - Add `httponly` + `SameSite=Lax` flags before `session_start()`.
+         - Do not pre-fill `DB_PASS` back into HTML `<input value="...">` (L871).
+         - Enforce `is_strong_password()` for initial Super Admin.
+         - Hide `config/install.lock` path in locked screen; return HTTP 403.
+         - Use `RETURNING id` instead of `lastInsertId()` on PostgreSQL (L305).
+         - Update PHP version requirement check (`7.4+` -> `8.1+` matching docs).
+
+[x] 2.5  [HIGH][FIX] Add Nginx/IIS Parity for Upload Execution Prevention
+         - `Public/uploads/.htaccess` only protects Apache!
+         - Document & ship Nginx config denying PHP execution in `/uploads/`
+           and disabling `autoindex`.
+         - Optional: serve uploaded files via a proxy route with
+           `Content-Disposition: inline`, strict `Content-Type`, and
+           `X-Content-Type-Options: nosniff`.
+
+================================================================================
+PHASE 3 — XSS, CSS INJECTION, DOM SAFETY & SECURITY HEADERS
+================================================================================
+[x] 3.1  [CRITICAL][FIX] Stored XSS in Candidate Comparison Modal
+         - File: views/user/candidates.php (L240-316)
+         - `openComparison()` interpolates unescaped `full_name`, `position_name`,
+           `dept_name`, `batch_name`, `manifesto`, `biography`, `experience`,
+           `achievements`, `vision`, `user_photo`, and `banner` into
+           `col.innerHTML`.
+         - Rewrite using `document.createElement()` + `textContent`.
+         - Strictly validate image filenames against
+           `/^[a-zA-Z0-9_\-]+\.(jpg|jpeg|png|webp)$/` before setting `src` or
+           `style.backgroundImage`.
+         - Encode `data-cand` / `data-candidate` with
+           `JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP`.
+
+[x] 3.2  [CRITICAL][FIX] Stored XSS in Super Admin Users Table
+         - File: views/superadmin/users.php (L291, L295)
+         - Line 295 `onclick="openPasswordModal(id, '<?= esc($name) ?>')"`
+           decodes `&#039;` back to `'` inside JS string -> arbitrary JS!
+         - Replace both `openEditModal(...)` and `openPasswordModal(...)` with
+           `data-*` attributes and delegated event listeners (and remove
+           `password_hash` from the serialized payload — see 1.2!).
+
+[x] 3.3  [CRITICAL][FIX] DOM XSS in Receipt Verifier Page
+         - File: views/auth/verify_receipt.php (L113-155)
+         - Escape or build via `textContent` for `res.election_title`, `p`,
+           and `data.message` (currently raw template strings in `innerHTML`).
+         - Remove hardcoded `$sample_token` (L11) from production view.
+
+[x] 3.4  [HIGH][FIX] DOM XSS Sinks in Global Toast & Modal Helpers
+         - File: assets/js/main.js (L187-241)
+         - `UEMPToast.show(title, message)` and `UEMPModal.confirm(options)`
+           inject `title` and `message` into `innerHTML` unescaped.
+         - Assign both via `textContent` instead.
+
+[x] 3.5  [HIGH][FIX] CSS Injection in Campaign Banner Styles
+         - Files: views/user/campaign_edit.php (L61),
+           views/user/candidates.php (L71, L352)
+         - Validate stored banner filename with strict basename+image regex
+           before inserting into `background: url(...)` / `backgroundImage`.
+
+[x] 3.6  [HIGH][FIX] Unauthenticated View Bypass & LFI Risk in views/index.php
+         - File: views/index.php (L1-67)
+         - Remove fallback inclusion of `views/index.php` from `index.php`
+           (L223-227); return a clean static 404 instead.
+         - Currently hitting unmatched admin/superadmin routes renders those
+           views with ZERO `AuthMiddleware`/`AdminMiddleware`!
+         - Also reject unknown `$folder`, `..`, null bytes, and path separators.
+
+[~] 3.7  [HIGH][FIX] Harden HTTP Security Headers & Remove Unsafe CSP (verified 2026-12-29: 'unsafe-eval' removed, HSTS-on-HTTPS/Permissions-Policy/COOP/CORP/base-uri/object-src/form-action/frame-ancestors live; ALL avatar initials fixed to esc(mb_strtoupper(mb_substr())) across header/users/messages/profile/user_management; nonce migration awaits Phases 13.4/14.3)
+         - Files: index.php (L10-13), .htaccess (L9-14)
+         - Remove conflicting duplicate `Referrer-Policy` between `.htaccess`
+           (`no-referrer-when-downgrade`) and `index.php`
+           (`strict-origin-when-cross-origin`).
+         - Remove deprecated `X-XSS-Protection: 1; mode=block`.
+         - Move inline JS/CSS out of PHP templates so CSP can drop
+           `'unsafe-inline'` and `'unsafe-eval'` in favor of per-request
+           cryptographic nonces (`'nonce-...'`).
+         - Add:
+             * `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+               (HTTPS only)
+             * `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+             * `Cross-Origin-Opener-Policy: same-origin`
+             * `Cross-Origin-Resource-Policy: same-origin`
+         - Fix `views/templates/header.php` (L208) and all avatar initials:
+           use `esc(mb_substr($name, 0, 1))` instead of unescaped `substr()`.
+
+================================================================================
+PHASE 4 — MULTI-TENANCY, CROSS-TENANT IDORs & SLUG HIJACKING PREVENTION
+================================================================================
+[x] 4.1  [CRITICAL][FIX] Fix Every Cross-Tenant IDOR in AdminController
+         - File: controllers/AdminController.php
+         - Add strict `university_id === $_SESSION['university_id']` AND role
+           hierarchy verification on ALL mutations:
+             * `verify_user()`         (L209-220) — block other uni & staff roles
+             * `suspend_user()`        (L223-234) — block other uni, staff, self
+             * `reject_user()`         (L237-248) — block other uni & staff
+             * `delete_user()`         (L251-262) — block other uni, staff, self
+               (currently a uni admin can DELETE the Super Admin!)
+             * `delete_election()`     (L303-314) — verify election uni
+             * `transition_election()` (L317-333) — verify election uni + state
+               machine + block jumping to `result_publication`
+             * `add_position()`        (L336-353) — verify election uni & state
+             * `delete_position()`     (L356-367) — verify position->election uni
+             * `approve_candidate()`   (L370-381) — verify application uni
+             * `reject_candidate()`    (L384-396) — verify application uni
+             * `revoke_session()`      (L426-448) — verify target session user
+               belongs to uni and is NOT `super_admin` (and not self)
+             * `delete_announcement()` (L543-554) — verify announcement uni
+             * `create_candidate()`    (L850-923) — verify `$election_id` belongs
+               to uni AND `$position_id` belongs to `$election_id`!
+
+[x] 4.2  [HIGH][FIX] Enforce Tenant Scoping Directly Inside Every Model Method
+         - Defense-in-depth (even if a controller forgets a check):
+             * models/User.php: `updateStatus`, `deleteUser`, `changePassword`,
+               `updateProfile` -> accept `?int $university_id`
+             * models/Election.php: `update`, `updateStatus`, `delete`
+             * models/Position.php: `update`, `delete` (join `elections`)
+             * models/Announcement.php: `delete($id, int $university_id)`
+             * models/DebateEvent.php: `delete($id, int $university_id)`
+             * models/Notification.php: `markAsRead($id, int $user_id)`
+             * models/Message.php: `getChatThreads` latest/unread subqueries
+               and `markAsRead` scoped by `university_id`
+             * models/Backup.php: add `university_id` column & scope queries
+
+[x] 4.3  [HIGH][FIX] Scope User Lookups by university_id
+         - File: models/User.php (L44-82)
+         - `findByEmail()` and `findByStudentId()` currently omit
+           `university_id`, colliding across tenants even though DB enforces
+           `UNIQUE (university_id, email)` & `UNIQUE (university_id, student_id)`.
+         - Add tenant-scoped lookup + University selector on login page (with
+           global fallback ONLY for `super_admin` login flow).
+
+[x] 4.4  [HIGH][FIX] Fix SQLi / Mass Assignment in User::updateUser()
+         - File: models/User.php (L455-478)
+         - Enforce strict column allowlist; throw `InvalidArgumentException` on
+           unknown keys instead of interpolating `"$key = :$key"`.
+
+[x] 4.5  [HIGH][FIX] Fix Cross-Tenant Audit Log Leak
+         - File: models/AuditLog.php (L30, L82, L117)
+         - Remove `OR al.university_id IS NULL` for tenant admin/commissioner
+           queries (currently leaks platform-wide security events!).
+
+[x] 4.6  [HIGH][FIX] Block Reserved University Slugs (Route Hijacking!)
+         - File: controllers/SuperAdminController.php (`create_university`, L60-90)
+         - Currently only validates `/^[a-z0-9\-]+$/` — a university can be
+           created with slug `admin`, `auth`, `superadmin`, `commissioner`,
+           `user`, `candidate`, `candidates`, `election`, `elections`, `vote`,
+           `votes`, `pages`, `assets`, `public`, `api`, `install`, `sw`,
+           `health`, `favicon`, `login`, `logout`, `register`, `robots`,
+           `sitemap`, `static`, `uploads`, `uemp`!
+         - Maintain a centralized `RESERVED_SLUGS` constant and enforce it in
+           both validation AND a DB CHECK/trigger.
+
+[x] 4.7  [HIGH][FIX] Validate Tenant Context on helpers.php::get_department_names_by_ids()
+         - File: helpers.php (L241-260): Add optional `university_id` filter so
+           department names can't be enumerated across tenants.
+
+[x] 4.8  [MEDIUM][FIX] Fix Unknown Slug Handling & Context Switching
+         - index.php (L170-173): Return 404 on unknown slug instead of silently
+           keeping an authenticated user's previous session context.
+         - SuperAdminController::switch_context(): Convert GET -> POST + CSRF,
+           verify target university exists & log audit event cleanly.
+         - Note: `super_admin` clearing context sets `unset($_SESSION['university_id'])`
+           which index.php (L47) immediately overwrites back to
+           `$_SESSION['auth_university_id'] ?? 1`! Fix that contradiction!
+
+================================================================================
+PHASE 5 — RBAC, AUTHORIZATION POLICIES & LEAST-PRIVILEGE SEPARATION
+================================================================================
+[x] 5.1  [HIGH][IMPROVE] Replace Catch-All AdminMiddleware with Granular Policies
+         - File: middleware/AdminMiddleware.php
+         - Currently `super_admin`, `university_admin`, and
+           `election_commissioner` all pass `AdminMiddleware::handle()` equally.
+         - Create `Policy` / `Gate` class mapping exact permissions per role:
+             * `super_admin`: tenant CRUD, global settings, global users,
+               global monitoring, full backups, context switching.
+             * `election_commissioner`: oversee scoped elections, candidate
+               verification/approval/rejection, debate oversight, tally
+               verification, result certification/publication, read-only audits.
+             * `university_admin`: student registration review/verification,
+               draft election setup, positions, announcements, academic CRUD.
+             * `student`: own profile, candidate application, own campaign page,
+               candidates/debates/results viewing, messaging, voting.
+
+[x] 5.2  [HIGH][FIX] Fix Commissioner Scope Parity Bug
+         - File: controllers/CommissionerController.php (L87-95 vs L168-176)
+         - `dashboard()` hides department elections with empty
+           `allowed_departments`, while `approve_results()` allows approving
+           them (`array_diff([], $assigned) === []`).
+         - Extract shared `canAccessElection($commissioner, $election): bool`
+           helper and fail CLOSED on empty `allowed_departments`.
+         - Also enforce commissioner scope inside `AdminController` endpoints
+           when a commissioner manages elections/candidates/users via `/admin/*`.
+         - Add `isset($_SESSION['role_name'])` check in `checkAccess()` (L30).
+
+[x] 5.3  [HIGH][FIX] Lock Down CandidateController Endpoints
+         - File: controllers/CandidateController.php
+         - `get_positions()` (L29-44): Require auth + verify election belongs
+           to user's university (stops unauthenticated cross-tenant scraping).
+         - `apply()` (L47-95): Check user is `verified`, election is in
+           `'candidate_application'` status, election belongs to user's
+           university, user is eligible (`scope`), `position_id` belongs to
+           `election_id`, user hasn't already applied, and manifesto length bounds.
+
+[x] 5.4  [HIGH][FIX] Protect Super Admin Accounts from Self-Lockout
+         - File: controllers/SuperAdminController.php
+         - `edit_user()`: Prevent removing last `super_admin` or setting own
+           status away from `verified`.
+         - `suspend_user()` & `reject_user()`: Prevent self-suspend/self-reject
+           and protect last active `super_admin`.
+
+[x] 5.5  [MEDIUM][FIX] Remove Hardcoded `role_id` Numbers Everywhere
+         - Replace magic `4` (student), `2` (commissioner), `3` (uni admin),
+           `1` (super admin) with `roles.name` joins / constants in:
+             * models/Result.php (L28, L70, L99, L130)
+             * controllers/AuthController.php (L36, L421)
+             * controllers/SuperAdminController.php (L371, L384, L623, L634, L678)
+             * views/admin/user_management.php (L562)
+             * views/superadmin/users.php (L345, L644, L656, L738)
+             * tests/models/*.php
+
+================================================================================
+PHASE 6 — ELECTION INTEGRITY, LIFECYCLE STATE MACHINE & BALLOT VALIDATION
+================================================================================
+[x] 6.1  [CRITICAL][FIX] Remove Invalid `'active'` Enum Queries (Breaks PG!)
+         - Files:
+             * models/Election.php (L43 `findActiveByUniversity`, L214 `findActiveElections`)
+             * controllers/VoteController.php (L63)
+             * controllers/UserController.php (L161)
+             * views/commissioner/dashboard.php (L184)
+         - `'active'` does NOT exist in PostgreSQL `election_status` ENUM!
+           `voting_booth()` currently ALWAYS fails on PostgreSQL/Supabase.
+
+[x] 6.2  [CRITICAL][FIX] Validate Every Ballot & Make Casting Atomic
+         - Files: controllers/VoteController.php (L55-100), models/Vote.php (L47-115)
+         - Validate `is_array($_POST['votes'])` (prevents PHP 8 TypeError).
+         - Wrap the ENTIRE multi-position ballot in ONE DB transaction
+           (no partial ballots when position 2 fails after position 1 commits).
+         - Verify inside transaction:
+             * Election exists, `status === 'voting_period'`, and
+               `start_time <= NOW_UTC <= end_time`.
+             * Voter is `verified`, same `university_id`, and satisfies `scope`.
+             * Every `position_id` belongs to `election_id`.
+             * Every `candidate_id` belongs to BOTH `position_id` AND `election_id`.
+             * Reject duplicate `candidate_id` selections in multi-vote races.
+             * Enforce `minimum_vote_limit` & `maximum_vote_limit` per position.
+             * Check `UPDATE candidates ... WHERE id = :cid AND election_id = :eid
+               AND position_id = :pid` has `rowCount() === 1`.
+             * Rely on `UNIQUE (user_id, election_id, position_id)` constraint
+               for concurrency-safe double-vote blocking.
+
+[x] 6.3  [HIGH][FIX] Enforce Strict Election Lifecycle State Machine
+         - Allowed transitions map:
+             draft                  -> registration_open, candidate_application, archive
+             registration_open      -> candidate_application, archive
+             candidate_application  -> candidate_verification, archive
+             candidate_verification -> campaign_period, voting_period
+             campaign_period        -> voting_period
+             voting_period          -> result_verification
+             result_verification    -> result_publication  (COMMISSIONER ONLY!)
+             result_publication     -> archive
+             archive                -> (terminal — immutable)
+         - Enforce pre-transition invariants:
+             * `start_time < end_time` required on create & update.
+             * Require >= 1 position and >= 1 approved candidate before
+               opening `voting_period` (or audited override).
+             * Lock `scope`, `allowed_departments`, `allowed_batches`,
+               `positions`, and candidate additions once `voting_period` starts.
+             * Block `result_publication` if tally integrity check fails.
+
+[x] 6.4  [HIGH][FIX] Fix Election::autoUpdateStatuses() Logic & Placement
+         - Files: models/Election.php (L228-259), index.php (L28-30)
+         - Stop auto-promoting `'draft'` elections into `'voting_period'`!
+           Only auto-open elections in `'campaign_period'` (or explicit
+           `auto_open = TRUE` flag).
+         - Move out of `index.php` (currently runs 2 UPDATEs on every request!)
+           into `scripts/cron_update_elections.php`.
+         - Use bound UTC timestamp instead of PG-only `NOW()`.
+
+[x] 6.5  [HIGH][FIX] Fix Candidate Application Race & Photo Bugs
+         - File: models/Candidate.php
+         - `approveApplication()` (L153-202): Add `AND status = 'pending'` and
+           check `rowCount() === 1` so rejected applications cannot be approved.
+         - `rejectApplication()` (L211-223): Add `AND status = 'pending'`.
+         - Prevent same user from holding 2 approved candidacies for the same
+           position/election.
+         - `findCandidatesByElection()` & `findCandidatesByElectionPaginated()`:
+           Return `COALESCE(ca.photo, u.photo) AS photo` (currently ignores
+           uploaded campaign photo `ca.photo`!).
+
+[x] 6.6  [MEDIUM][FIX] Fix Election::isUserEligible() Fail-Open Scope
+         - File: models/Election.php (L285-299): Return `false` on unknown
+           `scope` values (currently falls through and returns `true`!).
+         - Add `'faculty'` scope support (schema already models faculties!).
+
+[x] 6.7  [MEDIUM][FIX] Replace Fake Commissioner Audit Checklist with Live SQL
+         - Files: views/commissioner/dashboard.php (L130-135),
+           controllers/CommissionerController.php (L110-125)
+         - Replace 3 hardcoded green checkmarks with real DB queries checking:
+             1. Zero duplicate `(user_id, election_id, position_id)` in `vote_logs`.
+             2. `COUNT(votes) === COUNT(vote_logs)` per position.
+             3. `SUM(candidates.votes_count) === COUNT(votes)` per election.
+             4. Valid receipt count parity.
+             5. Zero unexpected `audit_logs` rule/role mutations during voting.
+         - Block certification button if ANY integrity check fails!
+
+[x] 6.8  [MEDIUM][FIX] Support Multi-Seat Ballot UI & Review Step
+         - File: views/user/voting_booth.php
+         - Render checkboxes with JS limit enforcement when
+           `maximum_vote_limit > 1`; allow abstain when `minimum_vote_limit == 0`.
+         - Handle empty-candidate positions cleanly (don't block form submit).
+         - Add a "Review & Confirm Ballot" modal/step before final irreversible
+           submission.
+         - Display a clear warning that ballots cannot be changed once cast.
+
+[x] 6.9  [MEDIUM][FIX] Fix Tie Handling & Multi-Seat Winner Labeling
+         - File: views/user/results.php (L90-103)
+         - Label tied leaders as `⚖️ Tied — Runoff Required` instead of
+           marking all of them `👑 Elected`.
+         - Respect `maximum_vote_limit` for multi-seat positions (top N winners).
+
+================================================================================
+PHASE 7 — VOTING CRYPTOGRAPHY, BALLOT ANONYMITY & RECEIPT REDESIGN
+================================================================================
+[x] 7.1  [CRITICAL][IMPROVE] Break 1:1 Sequential ID Deanonymization
+         - Files: database.sql (L186-216), models/Vote.php (L47-115)
+         - Current flaw: `vote_logs`, `vote_receipts`, and `votes` are inserted
+           sequentially in one transaction with `SERIAL` auto-increment IDs.
+           Joining `vote_logs.id = votes.id` deanonymizes EVERY voter!
+         - Fix:
+             * Use random **UUIDv4** PKs for `votes`, `vote_receipts`, and
+               `vote_logs` (no monotonic correlation).
+             * Bucket/truncate `vote_logs.voted_at` (e.g. date only or poll
+               window) rather than exact second/microsecond timestamps.
+             * Shuffle/batch-commit ballot records or insert via decoupled
+               queue during high traffic so physical heap insertion order also
+               cannot correlate voters to votes.
+
+[x] 7.2  [CRITICAL][IMPROVE] Stop Timestamp Correlation via audit_logs
+         - File: controllers/VoteController.php (L92-93)
+         - `log_audit('ballot_cast', ...)` records exact timestamp + `user_id`
+           right beside `vote_logs.voted_at`!
+         - Remove per-vote user-linked timestamped audit log during active
+           voting (rely on anonymized/coarsened `vote_logs` for participation
+           and election-level counters for monitoring).
+
+[x] 7.3  [CRITICAL][IMPROVE] Eliminate Coercion / Vote-Selling Receipt Link
+         - Files: database.sql (L209-216), models/Vote.php (L79-99)
+         - Storing plaintext `receipt_token` inside `votes` right next to
+           `candidate_id` lets any coercer/DB viewer prove how a voter voted.
+         - Store keyed hash of the receipt in `vote_receipts` (proves ballot
+           inclusion without linking to `candidate_id`), OR implement a true
+           cryptographic E2E protocol (blind signatures / ElGamal encrypted
+           ballots + Benaloh challenge / verifiable mixnet + threshold tally).
+
+[x] 7.4  [HIGH][FIX] Fix Fake Receipt Fallback & Add Rate Limit
+         - File: controllers/AuthController.php (L59-135, `verify_receipt`)
+         - Remove fake `'Official General Ballot'` + current timestamp return
+           when `votes` rows are missing for a receipt (L112-118) — surface an
+           integrity error instead!
+         - Add per-IP rate limiting to `/auth/verify_receipt`.
+         - Return exact `created_date` stored in DB (UTC) with clear timezone.
+
+[x] 7.5  [MEDIUM][ADD] Compute Certified Tallies from Source-of-Truth `votes`
+         - Recompute official tally via `SELECT candidate_id, COUNT(*) FROM votes
+           GROUP BY candidate_id` rather than trusting only denormalized
+           `candidates.votes_count`, and reconcile both during verification.
+
+[x] 7.6  [MEDIUM][ADD] Write Honest Election Security Threat Model Doc
+         - Document exact guarantees & non-guarantees (database admin trust,
+           coercion resistance, client malware, network interception, audit
+           verifiability) in `docs/SECURITY_MODEL.md`.
+
+================================================================================
+PHASE 8 — DATABASE SCHEMA, CONSTRAINTS, TRIGGERS & SQLITE/PG PORTABILITY
+================================================================================
+[x] 8.1  [HIGH][FIX] Remove All PostgreSQL-Only SQL Syntax
+         - Replace `ILIKE` with `LOWER(col) LIKE LOWER(:search)`:
+             * models/AuditLog.php (L36, L88)
+             * models/User.php (L387, L431)
+             * controllers/SuperAdminController.php (L440, L464)
+         - Replace `NOW()` with bound UTC PHP timestamp:
+             * models/Election.php (L240-252)
+         - Replace `INTERVAL '5 minutes'` with bound UTC PHP timestamp:
+             * controllers/AuthController.php (L160)
+         - Bind booleans strictly with `PDO::PARAM_BOOL` (fixes PG error in
+           debug_create_error.txt!):
+             * models/Election.php (`prevent_dummy_votes`)
+             * models/User.php, models/Message.php, models/Notification.php
+         - Standardize `insertGetId()` helper instead of mixing `RETURNING id`
+           and `lastInsertId()`.
+
+[x] 8.2  [HIGH][FIX] Fix Global `settings` NULL Uniqueness Bug
+         - Files: database.sql (L309), SuperAdminController.php (L334-347)
+         - In PG, `NULL != NULL` inside `UNIQUE (university_id, setting_key)`
+           causes duplicate global settings rows on every save!
+         - Fix with `UNIQUE NULLS NOT DISTINCT` (PG 15+) or partial unique
+           index `WHERE university_id IS NULL`.
+
+[x] 8.3  [HIGH][FIX] Fix SQLite Schema Drift & Inconsistent Data
+         - `database.sqlite` currently lacks `campaign_pages`, has
+           `votes: 2, vote_logs: 0, vote_receipts: 1`, and 2 stale `sessions`.
+         - Replace committed `.sqlite` file with `scripts/init_sqlite.php`
+           generating a clean, schema-identical dev/test DB on demand.
+
+[x] 8.4  [MEDIUM][FIX] Fix Audit Trigger Actor Attribution & Tamper-Evidence
+         - File: database.sql (L349-418)
+         - `log_user_status_change` logs victim `NEW.id`,
+           `log_election_status_change` logs `NEW.created_by`, and
+           `log_candidate_application_status_change` logs `NEW.user_id`!
+         - Pass actual actor via `set_config('app.current_user_id', :uid, true)`
+           in PG transactions and read via `current_setting(..., true)`.
+         - Revoke `UPDATE`/`DELETE` on `audit_logs` from the app DB user and
+           add optional SHA-256 hash chain (`prev_hash`, `entry_hash`).
+
+[x] 8.5  [MEDIUM][IMPROVE] Add Missing Schema Constraints & Check Rules
+         - `elections`: `CHECK (end_time > start_time)`,
+           `CHECK (scope IN ('university','faculty','department','batch'))`
+         - `positions`: `CHECK (minimum_vote_limit >= 0 AND maximum_vote_limit >= minimum_vote_limit AND maximum_vote_limit >= 1)`
+         - `candidate_applications`: `UNIQUE (user_id, election_id, position_id)`
+         - `candidates`: `UNIQUE (user_id, election_id, position_id)`
+         - `votes`: composite FK ensuring `(candidate_id, position_id, election_id)`
+           consistency (makes cross-race ballot stuffing impossible at DB layer!)
+         - `users`: `CHECK (commissioner_scope IN ('university','department','combined'))`
+         - `password_resets`: add `university_id`, `attempts`, `used_at`
+         - `backup_logs`: add nullable `university_id`
+         - Drop duplicate `idx_universities_slug` (already covered by `UNIQUE`).
+
+[x] 8.6  [MEDIUM][IMPROVE] Add Missing Performance Indexes
+         - `users(university_id, role_id, status)`, `users(department_id)`, `users(batch_id)`
+         - `elections(university_id, status)`
+         - `positions(election_id)`
+         - `candidates(election_id, position_id)`
+         - `candidate_applications(election_id, status)`
+         - `vote_logs(election_id, user_id)`
+         - `votes(election_id, position_id, candidate_id)`
+         - `audit_logs(university_id, created_at DESC)`, `audit_logs(ip_address, action, created_at)`
+         - `messages(university_id, receiver_id, is_read)`, `messages(sender_id, receiver_id, created_at DESC)`
+         - `notifications(user_id, is_read, created_at DESC)`
+         - `sessions(user_id)`, `sessions(last_activity)`
+         - `announcements(university_id, created_at DESC)`
+         - `debate_events(election_id, event_date)`
+
+[x] 8.7  [MEDIUM][IMPROVE] Normalize Comma-Separated ID Columns (verified 2026-12-29: dual-write sync + junction-first reads wired in Election, Result, User, and SuperAdminController for election_allowed_departments, election_allowed_batches, commissioner_departments; legacy CSV columns retained as fallback for non-breaking compatibility)
+         - Replace `elections.allowed_departments`, `elections.allowed_batches`,
+           and `users.commissioner_departments` with proper FK junction tables:
+             * `election_allowed_departments`
+             * `election_allowed_batches`
+             * `commissioner_departments`
+
+[x] 8.8  [MEDIUM][ADD] Introduce Versioned Migrations & Split Seeds
+         - Create `database/migrations/001_*.sql`, `scripts/migrate.php`,
+           `schema_migrations` tracking table, `database/seed_prod.php`, and
+           `database/seed_dev.php`.
+         - Resolve unused `admin_activity_logs` table (either wire up admin
+           before/after diffs or remove it cleanly).
+
+================================================================================
+PHASE 9 — FRONT CONTROLLER, ROUTING, SESSION & SHARED-LAB HARDENING
+================================================================================
+[x] 9.1  [HIGH][FIX] Fix Singular/Plural Routing Defect & Build Explicit Router
+         - File: index.php (L137)
+         - `$reserved_controllers` omits `'candidate'` (singular) — breaking
+           `/candidate/apply` and `/candidate/get_positions` (from
+           views/user/apply_candidate.php) without a university slug prefix!
+         - Also `/elections/*`, `/candidates/*`, `/votes/*` resolve to
+           non-existent plural controller classes (404).
+         - Replace dynamic `ucwords() . 'Controller'` routing with an explicit
+           route table specifying HTTP verb, path pattern, handler, and middleware.
+
+[x] 9.2  [HIGH][FIX] Prevent Arbitrary Method Invocation
+         - File: index.php (L204-219)
+         - `method_exists()` matches private/protected methods (fatal error)
+           and magic methods (`__construct`, etc.).
+         - Enforce `ReflectionMethod::isPublic() && !$ref->isStatic() &&
+           $ref->getDeclaringClass()->getName() === $controller_class` and block
+           all methods starting with `_`.
+
+[x] 9.3  [HIGH][FIX] Fix Session Fingerprint & Shared Campus-Lab Cache Headers
+         - File: index.php (L63-116)
+         - Actually compare `$_SESSION['user_agent']` (currently only checks
+           `isset()` — contradicting README & Security page!).
+         - Add `Cache-Control: no-store, no-cache, must-revalidate, private`
+           and `Pragma: no-cache` on ALL authenticated responses, login/reset
+           pages, voting booth, receipts, and backups — prevents Back-button
+           data leaks on shared university computer lab machines!
+         - Clear session cookie on expiry/hijack termination (currently only
+           `session_unset()` + `session_destroy()`).
+         - Centralize `session_start()` in `index.php` (remove duplicate calls
+           in helpers.php / middleware / controllers).
+         - Return proper HTTP 403/503 styled page for suspended universities
+           instead of raw `die()` (L162).
+
+[x] 9.4  [HIGH][FIX] Fix All Hardcoded Root Paths & `url()` Logo Bug
+         - `helpers.php`: Add `asset_url($path)` helper; add `'pages'` and
+           `'commissioner'` to `url()` skip list as appropriate.
+         - Fix broken `url('/assets/images/logo.png')` in
+           views/templates/header.php (L79, L98) — produces broken
+           `/<slug>/assets/images/logo.png` 404s!
+         - Fix hardcoded root paths in:
+             * views/templates/header.php (L25, L33, L37, L206, L246)
+             * views/templates/footer.php (L21, L25)
+             * views/admin/audit_logs.php (L30, L43, L114, L118)
+             * views/admin/analytics.php (L31)
+             * views/admin/user_management.php (L156)
+             * views/user/campaign_edit.php (L51, L54, L106)
+             * views/user/profile.php (L14, L255)
+             * assets/js/main.js (L359 `'/sw.js'`)
+             * Public/manifest.json (`start_url` / icon paths for subfolder installs)
+
+[x] 9.5  [HIGH][FIX] Convert All Remaining GET State-Changing Actions to POST
+         - `ElectionController::transition()` (GET -> POST + CSRF)
+         - `AuthController::logout()` (GET -> POST + CSRF)
+         - `UserController::mark_notification_read()` (GET -> POST + CSRF)
+         - `SuperAdminController::switch_context()` (GET -> POST + CSRF)
+         - `AdminController::download_db_backup()` & `download_uploads_backup()`
+           (GET -> POST + CSRF + re-auth)
+
+[~] 9.6  [MEDIUM][IMPROVE] Adopt Composer + PSR-4 Autoloading + `Public/` Docroot (deferred to avoid disruptive 74-file autoload/docroot migration)
+         - Add `composer.json` (`vlucas/phpdotenv`, `phpmailer/phpmailer`,
+           dev: `phpunit/phpunit`, `phpstan/phpstan`).
+         - Replace scattered manual `require_once` chains across 74 files.
+         - Configure `Public/index.php` as the single web entry point.
+
+================================================================================
+PHASE 10 — CORE FUNCTIONAL BUGS, DEAD CODE & UNWIRED SETTINGS
+================================================================================
+[x] 10.1 [HIGH][FIX] Fix Super Admin >100% Turnout Calculation Bug
+         - File: views/superadmin/analytics.php (L84-88)
+         - Divides total vote rows across ALL positions by total voters
+           (5 positions = 500% turnout!). Use `COUNT(DISTINCT vl.user_id)` per
+           election in `SuperAdminController::analytics()`.
+
+[x] 10.2 [MEDIUM][FIX] Fix Scoped Election Turnout in Result Model
+         - File: models/Result.php (L22-139)
+         - Filter eligible students by election `scope`, departments, and
+           batches instead of counting the entire university.
+
+[x] 10.3 [MEDIUM][FIX] Fix Hardcoded University Name & Undefined Variables
+         - views/user/results.php (L23): Hardcoded `"Green University of Bangladesh"`
+           -> use `esc($_SESSION['university_name'] ?? 'Your University')`.
+         - views/templates/header.php (L272): Undefined `$uni_slug_display`
+           -> use `$_SESSION['university_slug'] ?? 'Uni'`.
+         - controllers/AdminController.php (L99, L102, L103): PHP 8 operator
+           precedence bug `(int)$_POST['role_id'] ?? 0` ->
+           `(int)($_POST['role_id'] ?? 0)` (same for `department_id`, `batch_id`).
+
+[~] 10.4 [MEDIUM][FIX] Wire Up (or Remove) All 6 Unwired Global Settings (5/6 wired live; email_verification token email awaits Phase 16 SMTP)
+         - views/superadmin/settings.php:
+             1. `maintenance_mode` + `maintenance_message` -> enforce in `index.php`
+             2. `session_lifetime` -> read dynamically (clamp 60..86400s)
+             3. `email_verification` -> enforce token verification on signup
+             4. `allowed_commissioner_domains` -> enforce in `create_commissioner`
+             5. `audit_log_retention` -> enforce in cleanup cron
+             6. `public_turnout_metrics` -> gate public stats on landing page
+
+[x] 10.5 [MEDIUM][FIX] Fix Monitoring Page False Health Indicators
+         - views/superadmin/monitoring.php (L56-62): Dynamically report actual
+           DB driver (`pgsql` vs `sqlite`), DB version, ping latency, actual
+           `DB_SSLMODE` (currently lies saying `verify_ca` when `require`!),
+           disk free space, memory limits, and last cron run.
+
+[x] 10.6 [MEDIUM][FIX] Delete Dead Code & Duplicate UI Blocks
+         - views/user/profile.php (L183-210): Duplicate dead
+           `latest_vote_receipts` block after `unset()` on L142 (L195 passes
+           array to `esc()` -> `TypeError` if reached!).
+         - views/admin/user_management.php (L156): `?filter=pending` link is
+           ignored by JS (`activeFilter = 'all'`) — read URL query param!
+         - controllers/AdminController.php (L774, L777): Missing `exit;` after
+           redirects in `restore_backup()`.
+         - views/admin/election_management.php (L483): Move `require_once
+           DebateEvent.php` out of `foreach` loop into controller.
+         - controllers/CandidateController.php (`index`) &
+           controllers/ElectionController.php (`index`): Replace dead
+           `views/index.php` includes with proper redirects.
+         - Unused model methods (wire up or delete):
+             * `Election::findActiveByUniversity()` (models/Election.php)
+             * `Position::update()` (models/Position.php)
+             * `Candidate::findPendingApplications()` (models/Candidate.php)
+         - `AuthMiddleware`: `$_SESSION['redirect_url']` is saved (L36) and
+           never consumed by `AuthController::login_submit()` — either safely
+           redirect to validated relative paths or remove it.
+
+[x] 10.7 [LOW][FIX] Stop Leaking Raw Exception Text in JSON & Error Responses
+         - controllers/SuperAdminController.php (L557): Remove raw
+           `$e->getMessage()` from `get_depts_and_batches()` JSON output.
+         - controllers/AuthController.php: Fix inconsistent query error/success
+           keys (`password_mismatch` vs `passwords_mismatch`, `vote_recorded` vs
+           `vote_cast`).
+
+================================================================================
+PHASE 11 — INPUT VALIDATION, FORM UX, ERROR HANDLING & FLASH MESSAGING
+================================================================================
+[x] 11.1 [MEDIUM][FIX] Close All Remaining Input Validation Gaps
+         - `AuthController::register_submit()`: validate email format, phone
+           format, max field lengths, `faculty_id -> university_id`,
+           `batch_id -> department_id`.
+         - `AdminController::create_user()` & `SuperAdminController::create_user()` /
+           `edit_user()`: validate `status` enum, email format, lengths,
+           `commissioner_scope` enum, tenant ownership of dept/batch.
+         - `SuperAdminController::create_commissioner()`: validate university
+           exists, email format, `is_strong_password()`, and dept ownership.
+         - `AdminController::create_election()` / `update_election_rules()`:
+           validate `start_time < end_time`, valid datetime, `scope` enum,
+           tenant ownership of allowed depts/batches.
+         - `AdminController::add_position()`: validate `min >= 0`,
+           `max >= max(1, min)`, non-empty trimmed name max 100 chars.
+         - `UserController::update_profile()`: reset `email_verified = FALSE`
+           on email change; validate phone & length.
+         - `UserController::send_message()`: block self-messaging, cap length
+           (e.g. 2,000 chars), add spam rate limit.
+
+[~] 11.2 [MEDIUM][ADD] Preserve Form Input (Old Values) on Validation Error (flash_old()/old() helpers & register_submit wired; remaining views adopt old() incrementally)
+         - Store failed POST fields (never passwords!) in session flash so
+           students don't have to re-type the entire registration form,
+           candidate manifesto, or announcement after one typo.
+
+[~] 11.3 [MEDIUM][IMPROVE] Replace Query-String Alerts with Session Flash Messages (flash_set()/flash_get() helpers added; view cutover kept non-breaking)
+         - Stop passing `?error=...` / `?success=...` in URLs (prevents spoofed
+           banners via shared links and prevents toast replay on refresh!).
+
+[x] 11.4 [MEDIUM][ADD] Global Exception Handler & Correlation Request IDs
+         - Register `set_exception_handler()` rendering clean styled 403/404/500
+           error views in production while logging full traces with a unique
+           `request_id` for debugging.
+
+[x] 11.5 [LOW][FIX] Replace Client-Only Candidate Search with Server-Side Search (verified 2026-12-29: Candidate::countByElection & findCandidatesByElectionPaginated support portable LOWER() LIKE search across name/position/dept; GET form & pagination preserve search param)
+         - views/user/candidates.php (L322-350): Currently searches ONLY the 6
+           candidates on the current paginated page! Add server-side `search`
+           query param covering all candidates in the election.
+
+================================================================================
+PHASE 12 — PERFORMANCE, N+1 QUERIES, CACHING & ASSET OPTIMIZATION
+================================================================================
+[x] 12.1 [MEDIUM][IMPROVE] Eliminate All N+1 Query Loops
+         - models/Message.php (`getChatThreads`, L61-102): 3 queries/partner ->
+           single CTE / window-function query + unread aggregate.
+         - controllers/UserController.php (`candidates`, L194-198): `LEFT JOIN
+           campaign_pages` inside `findCandidatesByElectionPaginated()`.
+         - controllers/AdminController.php (`election_management`, L191-196):
+           batch-load positions, applications, debates via `WHERE election_id IN (...)`.
+         - controllers/AdminController.php (`create_announcement`, L525-533):
+           replace per-user loop with single `INSERT ... SELECT`.
+         - views/user/voting_booth.php (L101, L148): fetch user's voted
+           `position_id`s once per election instead of calling `hasUserVoted()`
+           twice per position.
+
+[~] 12.2 [MEDIUM][IMPROVE] Add Server-Side Pagination on Unbounded Lists (LIMIT/OFFSET bounds added on chat/announcements/notifications/contacts; AJAX user search UI remains)
+         - `UserController::messages()` (L351-361): replace full-university
+           `$contacts` dropdown with debounced AJAX user search (limit 20).
+         - `models/User.php` (`getAllByUniversity`, `findAllPending`): server-side
+           pagination & search.
+         - `models/Announcement.php`, `models/Notification.php`,
+           `AdminController::sessions()`, and `Message::getChatHistory()`
+           (paginate older messages!).
+
+[x] 12.3 [MEDIUM][IMPROVE] Reduce Per-Request DB Write Amplification
+         - Remove `Election::autoUpdateStatuses()` from `index.php` (use cron).
+         - Throttle `sessions.last_activity` UPDATE to at most once every 60s.
+         - Stop serializing/writing `sessions.session_data` on every GET request.
+         - Add cache layer / summary columns for archived election analytics.
+
+[x] 12.4 [LOW][IMPROVE] Optimize Four 1.24 MB Duplicate Logo PNGs (~5 MB!)
+         - `assets/images/logo.png`     -> compress / WebP (<50 KB)
+         - `assets/images/logo_192.png` -> actual 192x192 (<15 KB)
+         - `assets/images/logo_512.png` -> actual 512x512 (<40 KB)
+         - `Logo/UEMP logo.png`         -> keep outside public webroot
+         - Add `width`, `height`, and `loading="lazy"` on uploaded images.
+         - Add cache-busting asset versioning (`?v=hash` or manifest).
+
+================================================================================
+PHASE 13 — FRONTEND ARCHITECTURE, CSS DESIGN SYSTEM & LIGHT/DARK THEME
+================================================================================
+[x] 13.1 [MEDIUM][FIX] Define Missing CSS Custom Properties
+         - In assets/css/styles.css (both dark & light themes):
+             * `--bg-card` (views/pages/*.php)
+             * `--bg-body`, `--bg-body-rgb` (views/user/messages.php)
+             * `--border-color-rgb` (messages.php, debates.php)
+             * `--sa-shadow` (views/superadmin/universities.php)
+             * `--shadow-xl`, `--shadow-2xl` (modals)
+
+[~] 13.2 [MEDIUM][FIX] Remove Duplicate Modal CSS & Fragile Mobile Override (duplicate modal separated into .uemp-dialog-*; grid utility refactor deferred)
+         - assets/css/styles.css: Deduplicate `.uemp-modal-overlay` /
+           `.uemp-modal-card` (second block around L1400 forces `display: flex`
+           unconditionally over L970!). Separate dialog modal vs candidate modal
+           class names.
+         - Replace `[style*="display: grid"] { grid-template-columns: 1fr !important; }`
+           sledgehammer (L890) with proper semantic CSS grid utility classes.
+
+[x] 13.3 [MEDIUM][FIX] Fix Light Mode Contrast Defects
+         - Fix hardcoded dark colors on `.uemp-preloader-overlay`, `.uemp-toast`,
+           `.uemp-modal-card`, and inline `rgba(0,0,0,0.2)` table/input backgrounds.
+         - Fix invisible white-on-white gradient headings
+           (`linear-gradient(135deg, #FFFFFF, var(--text-secondary))`) in
+           candidates.php, results.php, voting_booth.php, campaign_edit.php.
+         - Fix `::selection` (currently black text on violet background).
+         - Add tiny pre-paint theme initializer in `<head>` to stop dark-to-light
+           flash on reload.
+
+[~] 13.4 [LOW][IMPROVE] Extract Inline `<style>` / `style="..."` to Modular CSS (deferred for non-breaking CSP nonce rollout)
+         - Split into `assets/css/components.css`, `elections.css`, `messages.css`,
+           `candidates.css`, `superadmin.css`, `pages.css` (required for strict
+           nonce-based CSP and browser caching!).
+         - Add `.css` minification / build step (optional Vite/PostCSS).
+
+================================================================================
+PHASE 14 — JAVASCRIPT REFACTORING, MODALS, ACCESSIBILITY & MOBILE UX
+================================================================================
+[x] 14.1 [MEDIUM][FIX] Fix JavaScript Bugs & Replace Native Browser Dialogs (verified 2026-12-29: ALL 17 confirm(), 1 alert(), and 1 prompt() replaced with declarative UEMPModal.confirm()/UEMPModal.prompt()/UEMPToast; zero native browser dialogs left in views/; emoji icons in toast/modal cleaned)
+         - assets/js/main.js:
+             * Line 264: Change `target.form.submit()` -> `target.form.requestSubmit()`
+               so HTML5 validation and `submit` listeners execute!
+             * Remove `console.log()` in `registerServiceWorker()` (L361).
+             * Wrap `localStorage` access in `try/catch` (private browsing).
+             * Explicitly attach `window.UEMPToast` / `window.UEMPModal`.
+             * Strip toast query params via `history.replaceState` after render.
+             * Sync `parseUrlQueryToasts()` with ALL backend redirect codes.
+             * Replace artificial 300ms preloader minimum delay with slow-load
+               only behavior (or subtle top progress bar).
+         - Replace ALL 11+ native `confirm()` / `prompt()` / `alert()` calls
+           with `UEMPModal` (especially `reject_candidate` reason input modal
+           in election_management.php, plus `candidates.php`, `profile.php`,
+           `commissioner/dashboard.php`, `superadmin/*`, `admin/*`).
+         - views/user/messages.php: Replace deprecated `event.keyCode===13` with
+           `event.key === 'Enter'`.
+         - views/user/candidates.php: Prevent comparing candidates from mixed
+           positions silently (warn or group by position).
+
+[~] 14.2 [LOW][IMPROVE] Accessibility (WCAG 2.1 AA Compliance) (skip link, aria-label nav/textarea, dialog role/Escape/focus restore, prefers-reduced-motion added; SVG icons & full contrast audit remain)
+         - Add skip-to-content link, landmark roles, `<nav aria-label>`.
+         - Add `aria-expanded`, `aria-haspopup`, Escape/Arrow keyboard support
+           on dropdowns, mobile drawer, and modals.
+         - Add focus trapping inside open modals + restore focus on close.
+         - Pair every search/filter/inline input with `<label>` or `aria-label`.
+         - Replace empty `alt=""` on informative candidate/user images.
+         - Replace emoji-only icon buttons (`✓`, `✗`, `⏸`, `🗑`, `👁️`) with SVG
+           icons + accessible labels.
+         - Add `@media (prefers-reduced-motion: reduce)` disabling pulse/float/
+           bounce animations.
+         - Check color contrast ratios (>= 4.5:1) for muted text and badges.
+
+[~] 14.3 [LOW][IMPROVE] Modularize Inline `<script>` Blocks (deferred for CSP nonce migration)
+         - Move inline scripts out of `header.php`, `home.php`, `login.php`,
+           `register.php`, `verify_receipt.php`, `user_management.php`,
+           `election_management.php`, `commissioners.php`, `universities.php`,
+           `users.php`, `apply_candidate.php`, `campaign_edit.php`,
+           `candidates.php`, `messages.php`, `profile.php`, `voting_booth.php`
+           into dedicated files under `assets/js/pages/`.
+
+================================================================================
+PHASE 15 — PWA, SERVICE WORKER & OFFLINE RESILIENCE
+================================================================================
+[x] 15.1 [MEDIUM][FIX] Stop Caching Dynamic HTML / CSRF Pages in sw.js
+         - File: sw.js
+         - Remove `'/'` from `ASSETS_TO_CACHE` (huge shared-computer & stale
+           CSRF token risk!).
+         - Fix case-sensitive `'/Public/offline.html'` path mismatch on Linux.
+         - Implement true Cache-First for `/assets/*` (versioned) and
+           Network-Only for HTML navigations, POST requests, and `/auth/*` /
+           `/vote/*` / `/admin/*` (update misleading comment!).
+         - Add cache eviction versioning tied to asset release hash.
+
+[x] 15.2 [LOW][FIX] Fix offline.html Offline Failures & CSP Violation
+         - File: Public/offline.html
+         - Remove external Google Fonts `<link>` (cannot load while offline!).
+         - Replace `href="javascript:window.location.reload()"` with a real
+           `<button>` listener.
+
+[x] 15.3 [LOW][FIX] Manifest & Installability Improvements
+         - File: Public/manifest.json
+         - Make `start_url` and icon paths respect `BASE_URL`, add
+           `maskable` icon variants, `scope`, `id`, and screenshots/shortcuts.
+
+================================================================================
+PHASE 16 — EMAIL/SMTP, NOTIFICATIONS, MESSAGING & DEBATE ENHANCEMENTS
+================================================================================
+[~] 16.1 [ADD] Production SMTP Mailer & Async Email Queue
+         - DONE: Added `email_queue` table via migration `002_phase16_email_queue_and_enhancements.sql`,
+           `services/MailService.php` (`buildTemplate()`, `queue()`, `sendRaw()` supporting
+           `MAIL_DRIVER=log|mail`), and CLI-only `scripts/cron_send_emails.php` retry worker.
+         - DONE (2026-12-29): Wired MailService::queue() triggers into
+           AdminController::verify_user() and approve_candidate() alongside signup/email
+           verification triggers (dispatched via scripts/cron_send_emails.php).
+         - REMAINING: Install PHPMailer/SMTP + TLS transport (Brevo/SendGrid/SES/Mailpit)
+           and wire OTP reset & new-device login email triggers.
+
+[~] 16.2 [ADD] Complete Notification Center
+         - DONE: Added `Notification::markAllAsRead()`, `UserController::mark_all_notifications_read()`,
+           POST+CSRF "Mark All as Read" button in `views/user/profile.php`, and
+           `Message::countUnreadByUser()` unread message badge in `views/templates/header.php`.
+         - REMAINING: Per-user notification preferences and notification target deep-links.
+
+[~] 16.3 [ADD] Messaging Safety, Moderation & Real-Time Updates
+         - DONE: Added `message_reports` table (unique per `message_id`, `reporter_id`),
+           `UserController::report_message()`, and verified CTE `getChatThreads()` +
+           paginated `getChatHistory()` + tenant-scoped `markAsRead()`.
+         - DONE (2026-12-29): Added "Load older messages" pagination UI in
+           views/user/messages.php + UserController::messages() (?msg_limit=50..200).
+         - REMAINING: Local-timezone timestamps and polling/SSE real-time updates.
+
+[~] 16.4 [ADD] Debate Event Enhancements
+         - DONE: Added `debate_events.livestream_url` with PostgreSQL CHECK constraint
+           (`debate_events_https_livestream`), `DebateEvent::findById()`,
+           `DebateEvent::update()` (strict `https://` check), and
+           `UserController::export_debate_ics()`.
+         - DONE (2026-12-29): Added AdminController::update_debate() + inline Edit Debate
+           form (including https:// livestream_url) in views/admin/election_management.php.
+         - DONE (verified 2026-12-29): `UserController::rsvp_debate()` and
+           `submit_debate_question()` already implemented (lines 815-852).
+         - REMAINING: Moderator approval queue UI for pre-debate Q&A submissions.
+
+================================================================================
+PHASE 17 — MISSING ADMIN, COMMISSIONER & ACADEMIC MANAGEMENT FEATURES
+================================================================================
+[x] 17.1 [ADD] Academic Structure CRUD (Faculties, Departments, Batches)
+         - DONE: Added `is_archived` soft-archive columns (migration 003),
+           `AdminController::academics()` + create/update/archive actions for
+           faculties, departments, and batches, `views/admin/academics.php`,
+           and `Academics` dropdown links in `views/templates/header.php`.
+
+[x] 17.2 [ADD] Bulk Student Roster Import & Export (CSV)
+         - DONE: Added `csv_escape_cell()` CWE-1236 formula-injection protection in
+           `helpers.php` and tenant-scoped `export_voters_csv()` /
+           `export_turnout_csv()` endpoints with `no-store` headers and audit logs.
+         - DONE (2026-12-29): Added `AdminController::import_voters_csv()` (POST+CSRF,
+           `users.manage`, tenant-scoped, max 2 MB / 500 rows, UTF-8 BOM stripping,
+           header aliases, `dry_run` preview, duplicate detection, random strong
+           password + optional `MailService::queue()` welcome reset notice, audit log)
+           and collapsible **"Bulk Import Students (CSV)"** panel + one-shot report
+           banner in `views/admin/user_management.php`.
+
+[~] 17.3 [ADD] Missing Edit / Lifecycle Controls in Election Management
+         - DONE: Wired `Position::update()` via `AdminController::update_position()`,
+           added `Candidate::disqualify()` + `AdminController::disqualify_candidate()`
+           (with voter notice & audit log), added student `update_application()` /
+           `withdraw_application()` + `Candidate::findApplicationsByUser()`, and
+           added `SuperAdminController::update_university()` + inline Edit form in
+           `views/superadmin/universities.php` (enum extended with `withdrawn`/`disqualified`).
+         - DONE (2026-12-29): Inline Edit Position form & data-prompt Disqualify
+           Candidate UI (joining `candidates.id AS candidate_id`) wired in
+           `views/admin/election_management.php`.
+         - REMAINING: Student status tracker UI on `profile.php` and campaign PDF
+           manifesto upload.
+
+[~] 17.4 [ADD] University Branding & Tenant Self-Service
+         - DONE: Added `accent_color` (hex CHECK constraint), `timezone`,
+           `contact_email`, and `academic_term` columns + Super Admin edit form.
+         - REMAINING: Per-university logo upload/CSS theming, custom domain DNS
+           verification, and university directory on registration page.
+
+[~] 17.5 [ADD] Dedicated Commissioner Oversight Dashboard
+         - DONE: Added live 24h Anomaly Monitor (pending registrations spike,
+           security events, high-frequency IP clustering) in `CommissionerController`
+           + `views/commissioner/dashboard.php`, and Certified Result Sheet CSV
+           export (`export_certified_results()`) with canonical SHA-256 verification hash.
+         - REMAINING: Signed PDF result sheet with QR code and full separation of
+           commissioner navigation from admin tools.
+
+================================================================================
+PHASE 18 — ENTERPRISE FEATURES (MFA, SSO, E2E VERIFIABILITY, API, i18n)
+================================================================================
+[~] 18.1 [ADD] Multi-Factor Authentication (MFA / TOTP)
+         - DONE: Added `user_mfa` table (migration 004) and pure-PHP RFC 6238
+           `services/TotpService.php` (Base32, ±1 step window, `otpauth://` URI,
+           hashed recovery codes, AES-256-GCM secret encryption).
+         - DONE (2026-12-29): Added `UserController::mfa_setup()`,
+           `mfa_cancel_setup()`, `mfa_enable()`, `mfa_disable()` (password-confirmed)
+           + Profile **Two-Factor Authentication (TOTP)** card with one-shot recovery
+           codes in `views/user/profile.php`; wired optional login MFA challenge in
+           `AuthController::login_submit()` (`mfa_verify()` / `mfa_verify_submit()` /
+           `completeAuthenticatedLogin()` + `views/auth/mfa_verify.php` supporting
+           TOTP + single-use recovery codes, 5-attempt lockout, 5-min TTL).
+         - DONE (2026-12-30): Added `require_staff_mfa` global policy toggle in
+           `views/superadmin/settings.php` + enforced enrollment redirect in
+           `AuthController::completeAuthenticatedLogin()`.
+         - REMAINING: Local pure-PHP QR SVG rendering (optional convenience).
+
+[ ] 18.2 [ADD] Institutional SSO (Google Workspace / Microsoft Entra / OIDC)
+         - Optional OAuth2/OIDC login bound to each university's `domain` column.
+           (Deferred: requires external IdP credentials & redirect URIs.)
+
+[x] 18.3 [ADD] Public Bulletin Board & Merkle Tree Verifiability
+         - DONE: Added `election_merkle_roots` table, `services/MerkleService.php`
+           (canonical SHA-256 binary Merkle tree, HMAC-signed root, inclusion proof
+           builder & verifier), and `GET /api/bulletin_board?election_id={id}`.
+         - DONE (2026-12-29): Auto-publish canonical SHA-256 Merkle root hook wired in
+           `CommissionerController::approve_results()` upon result certification.
+         - DONE (2026-12-30): Live **Published Merkle Roots (Bulletin Board)** UI
+           table with Copy button & JSON links added to `views/pages/audit_registry.php`.
+
+[x] 18.4 [ADD] Versioned Public/Mobile REST API (`/api/v1/`)
+         - DONE: Added `api_tokens` table, `controllers/ApiController.php`, and
+           `'api'` route in `index.php` (`/api/health`, `/api/v1`, `/api/elections`,
+           `/api/results`, `/api/bulletin_board` with strict pagination & JSON envelope).
+         - DONE (2026-12-29): Added `Accept: text/html` content negotiation +
+           interactive **Public API v1 Explorer** (`views/pages/api_explorer.php`)
+           with live `/api/health` badge, `Try It` / `Run Query` runners, raw JSON
+           links, and `result_verification` visibility in `/api/elections` metadata.
+         - DONE (2026-12-29): Added per-IP sliding-window rate limiting in
+           `ApiController::enforceRateLimit()` (120 req/min discovery/health/elections,
+           60 req/min results/bulletin_board -> HTTP 429 + `Retry-After: 60`).
+         - DONE (2026-12-30): Added **`GET /api/openapi`** (OpenAPI 3.1.0 spec),
+           read-only CORS (`Access-Control-Allow-Origin: *`), and SHA-256 **`ETag`** /
+           **`304 Not Modified`** conditional caching (verified live on `/api/openapi`
+           & `/api/v1`).
+
+[~] 18.5 [ADD] Internationalization (i18n) & Per-University Timezones
+         - DONE: Added `lang/en.php`, `lang/bn.php`, and allowlisted `t()` helper in
+           `helpers.php` (falls back cleanly to `en`).
+         - DONE (2026-12-29): Added `uemp_format_dt()` UTC->university-timezone helper
+           in `helpers.php`.
+         - REMAINING: Externalize all view strings and swap raw `date()` calls to
+           `uemp_format_dt()`.
+
+[x] 18.6 [ADD] Privacy & Data-Subject Rights Self-Service
+         - DONE: Added `account_deactivation_requests` table,
+           `UserController::export_my_data()` (secret-free JSON download), and
+           POST+CSRF `UserController::request_deactivation()`.
+         - DONE (2026-12-29): Verified Profile UI already exposes "Download My Data (JSON)"
+           and "Request account deactivation" (`views/user/profile.php:463-478`).
+         - DONE (2026-12-30): Added CLI-only `scripts/cron_anonymize_retention.php`
+           (`--dry-run` default / `--apply`) cleaning expired reset tokens, expired
+           verification tokens, stale sessions, and old sent emails (>90d).
+
+[x] 18.7 [ADD] Election Reminders & Calendar Integration
+         - DONE: Added `election_reminders_sent` deduplication table and CLI-only
+           `scripts/cron_send_reminders.php` (24h & 1h before poll open/close via
+           `Notification::create()` + `MailService::queue()`).
+
+================================================================================
+PHASE 19 — AUTOMATED TESTING, SECURITY QA & STATIC ANALYSIS
+================================================================================
+[x] 19.1 [HIGH][FIX] Stop tests/cleanup.php from Wiping Real Seeded Accounts
+         - DONE: Removed broad `email LIKE '%@test.com'` deletion from `tests/cleanup.php`;
+           cleanup now targets strictly prefixed mock records (`mock_student%`, `TEST_%`,
+           `E2E_%`, `test-e2e-univ`).
+
+[x] 19.2 [MEDIUM][FIX] Fix Non-Portable & Flaky Test Runners
+         - DONE: Updated `tests/run_all.py` and `tests/run_browser_tests.py` to resolve
+           `PHP_BIN` from env / `shutil.which("php")` with XAMPP fallback, and guarded
+           `PHP_CLI_SERVER_WORKERS=4` to non-Windows OSes only.
+
+[x] 19.3 [MEDIUM][FIX] Fix No-Op Console Error Check in Browser E2E
+         - DONE: Replaced `if entry['level'] in ['SEVERE','ERROR']: pass` in
+           `tests/e2e/test_browser_flow.py` with an `AssertionError` failing on any
+           real SEVERE/ERROR browser console log.
+
+[x] 19.4 [ADD] Comprehensive Security + PG Integration Suite
+         - DONE (2026-12-29): Expanded `tests/security_regression.php` to **45/45
+           passing** CLI checks (no DB needed).
+         - DONE (2026-12-30): Added DB-backed self-cleaning
+           `tests/integration_security.php` (**18/18 passing** on live PostgreSQL):
+           184-uni metadata & zero-orphan checks, cross-tenant isolation, draft
+           election ballot rejection, atomic ballot cast + receipt issuance,
+           double-vote rejection, cross-election candidate injection block,
+           `Vote::runIntegrityAudit()`, tally parity, Merkle root computation,
+           `MailService` AES-256-GCM round-trip & secret masking, `absolute_url()`,
+           and retention cron dry-run.
+
+[~] 19.5 [ADD] Static Analysis, Linting & Secret Scanning
+         - DONE (2026-12-29): Added `phpstan.neon.dist` (level 5 starter config) and
+           `.gitleaks.toml` secret-scanning rules.
+         - REMAINING: Install & run PHPStan, PHP-CS-Fixer/PHPCS (PSR-12), ESLint,
+           Stylelint, and `gitleaks` pre-commit hook in developer/CI environments.
+
+================================================================================
+PHASE 20 — DEVOPS, CI/CD, DEPLOYMENT, OBSERVABILITY, COMPLIANCE & DOCS
+================================================================================
+[x] 20.1 [ADD] CI/CD Pipeline (.github/workflows/ci.yml)
+         - DONE: Added GitHub Actions workflow running `php -l` across every PHP file
+           and `node --check` on `assets/js/main.js` and `sw.js`.
+
+[x] 20.2 [ADD] Docker & Production Web Server Blueprints
+         - DONE: Added `Dockerfile` (PHP 8.2 Apache, `pdo_pgsql`, `gd`, `zip`, `intl`,
+           `display_errors=Off`), `docker-compose.yml` (`app`, `postgres:16-alpine`,
+           `mailpit`), and documented crontab in `docs/INCIDENT_RUNBOOK.md`.
+           (Nginx config already added in `deploy/nginx-uemp.conf.example`.)
+
+[x] 20.3 [ADD] Health Endpoint, Structured Logging & Alerting
+         - DONE: Added `GET /api/health` returning minimal JSON + HTTP `200`/`503`
+           with correlation `request_id` (Phase 18) and documented backup/recovery.
+
+[~] 20.4 [MEDIUM][FIX] Sync Documentation & Legal Pages with Reality
+         - NOTE: `views/templates/footer.php` already uses dynamic `date('Y')`, and
+           `docs/SECURITY_MODEL.md` (Phase 7) documents the real HMAC-SHA256 receipt
+           & anonymous ballot architecture.
+
+[x] 20.5 [ADD] Security Disclosure & Election-Day Incident Runbook
+         - DONE: Added `Public/.well-known/security.txt` and `docs/INCIDENT_RUNBOOK.md`.
+
+================================================================================
+PHASE 21 — ACADEMIC DATA QUALITY & 184-UNIVERSITY CATALOG ACCURACY (2026-12-29)
+================================================================================
+[x] 21.1 [HIGH][IMPROVE] Full 184-University Structure & Performance Indexes
+         - DONE: 184 active universities (179 with verified domains, 184 on
+           Asia/Dhaka), 806 active faculties, 2,489 active depts/institutes,
+           0 universities/faculties/depts with missing children, 0 duplicates.
+         - Added 4 PostgreSQL partial/functional indexes:
+           `idx_faculties_university_id`, `idx_departments_faculty_id`,
+           `idx_batches_department_id`, `idx_batches_dept_name_lower`.
+         - Added official institutes/missing depts across DU (14 fac groups, 101
+           units), BUET (9 institutes), RU (+6), CU (+4), JU (+4), SUST (+3),
+           JNU (+2), DUET (+3), RUET (+2), CUET (+4), KUET (+3), BAU (+5), NSTU (+2),
+           HSTU (+1), IU (+1), GAU (+1), BRACU (+3 schools + BIED), BMU (+4 facs,
+           +37 depts/institutes), MIST (+2 facs, +6 depts), NSU (+1), AUST (+1),
+           BUP (+1), CUST (+2), CWU (+1), SSTU (+3), SMU (+3), RMU (+4), FIU (+3).
+
+[x] 21.2 [HIGH][FIX] Authentic Batch/Session Calendars Across All 184 Unis
+         - DONE: Migrated all 184 universities from plain `Batch YYYY` to authentic
+           calendars: 79 Semester (`Session YYYY-YY` + AIUB), 53 Trimester
+           (`Batch YYT (Spring/Summer/Fall YYYY)` + IUB/MU `Autumn`), 52 Bi-Semester
+           (`Spring/Fall`, `Spring/Autumn`, and German Univ. BD `Summer/Winter`).
+         - Chronological `usort` in `AuthController::get_batches()` now handles
+           `Session`, `Spring/Summer/Fall/Autumn/Winter`, and legacy `Batch YYYY`.
+         - Live `academic_term` returned by `AuthController::get_faculties()` and
+           displayed as a pill badge beside `Batch / Session` on `/auth/register`.
+         - Safely preserved user FK rows (`bat#1` @ GUB CSE, `bat#1033` @ Bandarban).
+
+[ ] 21.3 [MEDIUM][ADD] Fill 5 Newly Legislated / NULL-Domain Universities
+         - Assign verified official domains and launch departments once published:
+           Lakshmipur S&T (#111), Microland (#118), Narayanganj S&T (#123),
+           Satkhira S&T (#156), Shariatpur Agriculture (#159), plus monitor
+           Bogura S&T (#48), Meherpur (#116, est. 2023), Thakurgaon (#175).
+
+[ ] 21.4 [MEDIUM][IMPROVE] Per-Department Launch Years & Mixed Calendar Overrides
+         - Add nullable `departments.founded_year INT` and
+           `departments.academic_term VARCHAR(20)` columns so:
+             * Newer departments (e.g., GUB AI & Data Science, DU CSE 1992) do
+               not list batches before the department actually opened.
+             * Mixed-system private universities (`BUBT`, `DIU`, `SEU`, `City`,
+               `Manarat`, `NUB`, `SUB`, `Stamford`, `Eastern`, `Sonargaon`,
+               `Uttara`, `NWU`, `Pundra`, `Global`, `BU`) show exact `Bi-Semester`
+               for regulated departments (Law, Pharmacy, Architecture, CE/ME) and
+               `Trimester` for CSE/BBA.
+
+[ ] 21.5 [MEDIUM][IMPROVE] Complete Department-Level Verification of Remaining 150 Unis
+         - Deeply cross-check every remaining public, agricultural, medical,
+           specialized, and mid-size private university department list against
+           official `.edu.bd` / `.ac.bd` / UGC catalogs (random 10 + 106 calendar
+           checks completed; remaining ~140 department-by-department audits open).
+         - Verify official affiliated medical college programs for CMU (#58),
+           KMU (#105), SMU (#170), RMU (#149), and Dhaka Central Univ. (#65).
+
+[~] 21.6 [LOW][ADD] Rich University Metadata, Logos & Bangla Names
+         - DONE (2026-12-29): Added acronym-aware university search helper
+           `window.uempBindUniversitySearch()` in `assets/js/main.js` (slugs,
+           auto-computed initials, explicit overrides for `DU`, `BUET`, `KUET`,
+           `CUET`, `RUET`, `DUET`, `GUB`, `BRACU`, `NSU`, `AIUB`, `IUB`, `EWU`,
+           `DIU`, `UIU`, `AUST`, `UAP`, `IIUC`, `BUP`, `MIST`, `BUTEX`, etc.) +
+           live `aria-live` match count on `/auth/register` and `/auth/login`.
+         - REMAINING: Add `universities.name_bn`, `short_code`, `category` (public,
+           private, engineering, agricultural, medical, college), `founded_year`,
+           `ugc_code`, and verified official university emblems.
+
+[ ] 21.7 [MEDIUM][REMOVE] Clean Stale QA Draft Elections on FCUB (#77)
+         - Elections `#5` ("Test Election GUB"), `#6` ("CLI Test Election"),
+           `#7` ("HTML Format Test Election"), and `#8` ("FCUB Presidential
+           Election 2026") remain in `draft` under university `#77` (`FCUB`).
+           Review and remove/archive once confirmed no longer needed for QA.
+
+[x] 21.8 [MEDIUM][IMPROVE] Speed Up Cascading Registration Dropdowns (WAN Latency)
+         - DONE (2026-12-29): Added `uemp_catalog_cache_get/set/clear()` file cache
+           (`storage/cache/catalog/`, 300s TTL) + `Cache-Control: public, max-age=300`
+           + `X-Catalog-Cache: HIT|MISS` on `get_faculties`, `get_departments`, and
+           `get_batches`, invalidated automatically by all 9 `/admin/academics` writes.
+
+================================================================================
+PHASE 22 — ENTERPRISE UI/UX DESIGN SYSTEM, POLISH & VISUAL CRAFT (2026-12-29)
+================================================================================
+[x] 22.1 [MEDIUM][IMPROVE] Completed v4/v5 Visual Foundation
+         - Homepage v4 editorial redesign (`home.css`, `views/auth/home.php`),
+           structured 4-zone footer v4, cleaned header without preloader/neon glow.
+         - Added `uemp_icon()` Lucide-style monochrome SVG helper (`helpers.php`)
+           and eliminated ALL colorful surrogate-pair emojis across `views/`.
+         - Built responsive SaaS Left Sidebar Shell (`assets/css/sidebar.css`) for
+           `/admin/*`, `/commissioner/*`, `/superadmin/*` (sticky 244px desktop,
+           horizontal pill strip `<=992px`).
+         - Added global polish layer (`assets/css/ux-polish.css`) covering
+           tabular numerals, custom select chevrons, unified form/table/badge/alert
+           tokens, active top-nav indicator (`.is-current`), Light-mode legacy
+           inline BG overrides, and `@media print` receipts/results stylesheet.
+         - Rebuilt `/auth/register` academic rows (`Faculty` + `Department` 2-col,
+           full-width `Batch / Session` + live `academic_term` pill badge).
+
+[ ] 22.2 [HIGH][IMPROVE] Refactor 1,100+ Inline `style=` & 14 Inline `<style>` Blocks
+         - Top offenders to migrate to dedicated modular CSS files:
+             * `views/admin/election_management.php` (121 inline styles, 1 `<style>`)
+             * `views/user/profile.php` (115 inline styles)
+             * `views/commissioner/dashboard.php` (82 inline styles, 1 `<style>`)
+             * `views/user/candidates.php` (71 inline styles, 1 `<style>`)
+             * `views/superadmin/users.php` (57 inline styles, 1 `<style>`)
+             * `views/user/voting_booth.php` (56 inline styles)
+             * `views/admin/analytics.php` (52 inline styles)
+             * `views/user/campaign_edit.php` (43), `academics.php` (42),
+               `messages.php` (42), `backups.php` (42), `audit_logs.php` (37),
+               `debates.php` (36), `universities.php` (34), `results.php` (34),
+               `monitoring.php` (34), `user_management.php` (30, 2 `<style>`).
+         - Replace all 78 hardcoded `rgba(0,0,0,...)` / `rgba(255,255,255,0.0x)`
+           inline BGs directly in markup with CSS token classes (removing the need
+           for `!important` light-mode attribute selector overrides).
+
+[x] 22.3 [MEDIUM][IMPROVE] Replace Remaining 19 Native `confirm()` / `alert()` / `prompt()` Calls (verified 2026-12-29: 0 remaining across views/ — declarative data-confirm & data-prompt handlers in assets/js/main.js + UEMPToast in candidates.php)
+         - Wire `UEMPModal.confirm()` / `UEMPModal.prompt()` with async form
+           submission in: `announcements.php` (L104), `election_management.php`
+           (L216, L257, L392, L452, L532 — add rejection reason textarea modal!),
+           `sessions.php` (L89), `user_management.php` (L313, L323, L332),
+           `commissioner/dashboard.php` (L155), `superadmin/universities.php`
+           (L125), `superadmin/users.php` (L272, L280, L293), `candidates.php`
+           (L210 `alert()`), `messages.php` (L139), `profile.php` (L266, L472).
+
+[ ] 22.4 [MEDIUM][IMPROVE] Split Giant Monolithic Views & Controllers
+         - Extract reusable view partials under `views/partials/`:
+           `alert_banner.php`, `empty_state.php`, `pagination.php`,
+           `status_badge.php`, `confirm_modal.php`, `stat_card.php`.
+         - Decompose giant controllers into focused action/service classes:
+           `AdminController.php` (84 KB), `SuperAdminController.php` (54 KB),
+           `AuthController.php` (50 KB), `UserController.php` (36 KB).
+
+[~] 22.5 [MEDIUM][ADD] Modern Interactive UX Enhancements
+         - DONE (2026-12-29): Added branded 403/404/500/503 error template
+           (`views/errors/error.php` wired across `index.php`), keyboard-driven
+           `Ctrl+K` / `Cmd+K` Command Palette, subtle top fetch/submit progress
+           bar (`#uemp-top-progress`, `prefers-reduced-motion` safe), unsaved-changes
+           `beforeunload` guard on core edit pages (`election_management`,
+           `campaign_edit`, `superadmin/settings`, `academics`), and drag-and-drop
+           photo upload highlight + drop support on `/auth/register`.
+         - REMAINING: Skeleton placeholders, responsive card-stacking tables below
+           640px, photo crop preview, countdown timers in `voting_booth.php` /
+           `debates.php`, and Chart.js drilldowns on analytics pages.
+
+[ ] 22.6 [LOW][IMPROVE] Full WCAG 2.1 AA Contrast, Keyboard & Screen-Reader Pass
+         - Audit every badge/muted label combination (`>=4.5:1` text, `>=3:1` UI)
+           in both Dark and Light themes (verify via Lighthouse/axe-core).
+         - Fix empty `alt=""` avatars (done for `superadmin/users.php` &
+           `user/messages.php`) and add `aria-live="polite"` on dynamic dropdown
+           loading states, receipt verifier output, and API explorer output.
+         - Add roving tabindex / Arrow+Escape handling on header dropdown menus.
+         - Support `Cmd/Ctrl+Enter` message sending and sticky composer in `messages.php`.
+
+[ ] 22.7 [LOW][REMOVE] Purge Unoptimized Originals & Leftover Artifacts
+         - Remove/move `Logo/UEMP logo.png` (1.24 MB) out of repo root, re-compress
+           `assets/images/logo_512.png` (212 KB -> <40 KB WebP/PNG).
+         - Clean untracked/deleted repo clutter once verified with owner:
+           `UEMP.txt`, `pro arch.txt`, `tests/e2e/error_screenshot.png`,
+           `tests/e2e/test_state.txt`, `tests/__pycache__/`, `tests/e2e/__pycache__/`.
+         - Re-enable `php-gd` in XAMPP/Docker so `UploadService` strips EXIF/polyglots.
+         - Enable `composer` + automated CSS/JS bundling & minification (optional Vite).
+
+================================================================================
+APPENDIX A — COMPLETE FILE-BY-FILE CHECKLIST (UPDATED 2026-12-29)
+================================================================================
+ROOT:
+  .env.example ......................... 0.4
+  .gitignore ........................... 0.5
+  .htaccess ............................ 0.6, 3.7
+  Dockerfile ........................... 20.2
+  docker-compose.yml ................... 20.2
+  .github/workflows/ci.yml ............. 20.1
+  index.php ............................ 0.3, 3.7, 4.8, 6.4, 9.1, 9.2, 9.3, 10.4, 12.3
+  router.php ........................... 0.6
+  helpers.php .......................... 1.3, 1.5, 1.6, 4.7, 9.4, 18.5, 22.1
+  install.php .......................... 1.5, 2.4
+  database.sql ......................... 7.1, 7.3, 8.2, 8.4, 8.5, 8.6, 8.7, 8.8
+  database.sqlite ...................... 0.1, 0.2, 8.3 (untracked)
+  sw.js ................................ 15.1
+  credentials.txt ...................... 0.1, 0.2 (untracked)
+  debug_create_error.txt ............... 0.2, 8.1 (removed)
+  debug_dashboard.txt .................. 0.2, 0.3 (removed)
+  debug_routing.txt .................... 0.2, 0.3 (removed)
+  README.md / docs/SECURITY_MODEL.md / docs/INCIDENT_RUNBOOK.md ... 7.6, 20.4, 20.5
+  deploy/nginx-uemp.conf.example ....... 2.5, 20.2
+  lang/en.php, lang/bn.php ............. 18.5
+  database/migrations/001..005*.sql .... 8.8, 16, 17, 18
+  database/seed_dev.php, seed_prod.php . 8.8
+  scripts/cron_*.php, init_sqlite.php, migrate.php ... 6.4, 8.3, 8.8, 16.1, 18.7
+  services/MailService.php, MerkleService.php, TotpService.php, UploadService.php ... 2.2, 16.1, 18.1, 18.3
+  LICENSE .............................. 20.4
+
+CONFIG & MIDDLEWARE:
+  config/app_config.php ................ 0.1, 0.2, 0.4
+  config/database.php .................. 0.7, 8.1
+  config/install.lock .................. 0.2, 0.5
+  middleware/AuthMiddleware.php ........ 9.3, 10.6
+  middleware/AdminMiddleware.php ....... 5.1
+  middleware/Policy.php ................ 5.1
+
+MODELS (13):
+  models/Announcement.php .............. 4.2, 12.2
+  models/AuditLog.php .................. 4.5, 8.1, 8.4
+  models/Backup.php .................... 4.2, 8.5
+  models/CampaignPage.php .............. 1.2, 2.2, 19.4
+  models/Candidate.php ................. 1.2, 6.5, 19.4
+  models/DebateEvent.php ............... 4.2, 16.4, 19.4
+  models/Election.php .................. 1.2, 4.2, 6.1, 6.3, 6.4, 6.6, 8.1
+  models/Message.php ................... 4.2, 8.1, 12.1, 12.2
+  models/Notification.php .............. 1.2, 4.2, 8.1, 12.1, 12.2
+  models/Position.php .................. 1.2, 4.2, 10.6, 17.3, 19.4
+  models/Result.php .................... 5.5, 10.2, 12.3, 19.4
+  models/User.php ...................... 1.2, 4.2, 4.3, 4.4, 8.1, 12.2
+  models/Vote.php ...................... 6.2, 7.1, 7.3, 7.5, 19.4
+
+CONTROLLERS (10):
+  controllers/AdminController.php ...... 0.3, 2.1, 2.2, 2.3, 4.1, 6.3, 9.5, 10.3, 10.6, 11.1, 12.1, 22.4
+  controllers/ApiController.php ........ 18.4, 20.3
+  controllers/AuthController.php ....... 1.1, 1.3, 1.4, 1.5, 1.6, 2.2, 4.3, 5.5, 6.1, 7.4, 8.1, 10.6, 10.7, 11.1, 21.2, 21.8, 22.4
+  controllers/CandidateController.php .. 5.3, 10.6
+  controllers/CommissionerController.php 5.2, 6.7, 17.5
+  controllers/ElectionController.php ... 6.3, 9.5, 10.6
+  controllers/PagesController.php ...... 20.4
+  controllers/SuperAdminController.php . 1.5, 4.6, 4.8, 5.4, 5.5, 8.1, 8.2, 9.5, 10.1, 10.4, 10.7, 11.1, 22.4
+  controllers/UserController.php ....... 2.2, 6.1, 9.5, 11.1, 12.1, 12.2, 16.2, 16.3, 16.4, 18.6, 22.4
+  controllers/VoteController.php ....... 6.1, 6.2, 7.2
+
+VIEWS (39):
+  views/index.php ...................... 3.6
+  views/templates/header.php ........... 1.6, 3.7, 9.4, 10.3, 16.2, 22.1
+  views/templates/footer.php ........... 9.4, 22.1
+  views/pages/api_explorer.php ......... 18.4, 22.1
+  views/pages/audit_registry.php ....... 13.1, 20.4, 22.1
+  views/pages/privacy_policy.php ....... 13.1, 20.4, 22.1
+  views/pages/security.php ............. 13.1, 20.4, 22.1
+  views/pages/terms.php ................ 13.1, 20.4, 22.1
+  views/auth/forgot_password.php ....... 1.1, 14.3
+  views/auth/home.php .................. 10.4, 14.3, 22.1
+  views/auth/login.php ................. 1.1, 4.3, 14.3, 17.4
+  views/auth/register.php .............. 1.5, 11.2, 14.3, 17.4, 21.2, 21.6, 22.1
+  views/auth/reset_password.php ........ 1.1
+  views/auth/verify_email.php .......... 10.4, 16.1
+  views/auth/verify_receipt.php ........ 3.3, 14.3, 22.1
+  views/admin/academics.php ............ 17.1, 22.2
+  views/admin/analytics.php ............ 9.4, 10.2, 13.3, 22.2, 22.5
+  views/admin/announcements.php ........ 14.1, 14.2, 22.2, 22.3
+  views/admin/audit_logs.php ........... 9.4, 14.2, 22.2
+  views/admin/backups.php .............. 2.1, 2.3, 9.5, 22.2
+  views/admin/dashboard.php ............ 11.3, 13.4, 22.1
+  views/admin/election_management.php .. 6.3, 10.6, 11.1, 14.1, 14.2, 17.3, 22.2, 22.3, 22.5
+  views/admin/sessions.php ............. 12.2, 14.1, 22.3
+  views/admin/user_management.php ...... 5.5, 9.4, 10.6, 12.2, 14.1, 22.2, 22.3
+  views/commissioner/dashboard.php ..... 6.1, 6.7, 14.1, 17.5, 22.1, 22.2, 22.3
+  views/superadmin/analytics.php ....... 10.1, 22.5
+  views/superadmin/commissioners.php ... 11.1, 14.3, 22.2
+  views/superadmin/monitoring.php ...... 10.5, 22.2
+  views/superadmin/settings.php ........ 10.4, 22.5
+  views/superadmin/universities.php .... 4.6, 13.1, 14.1, 17.3, 22.2, 22.3
+  views/superadmin/users.php ........... 1.2, 3.2, 5.5, 11.1, 14.3, 22.2, 22.3, 22.6
+  views/user/apply_candidate.php ....... 9.1, 14.3, 17.3
+  views/user/campaign_edit.php ......... 2.2, 3.5, 9.4, 13.3, 14.3, 22.2, 22.5
+  views/user/candidates.php ............ 3.1, 3.5, 11.5, 12.1, 13.3, 14.1, 14.3, 22.2, 22.3
+  views/user/debates.php ............... 13.1, 16.4, 22.2
+  views/user/messages.php .............. 11.1, 12.2, 13.1, 14.1, 16.3, 22.2, 22.3, 22.6
+  views/user/profile.php ............... 1.6, 3.7, 9.4, 10.6, 14.1, 14.3, 17.3, 22.2, 22.3
+  views/user/results.php ............... 6.9, 10.3, 13.3, 22.2
+  views/user/voting_booth.php .......... 6.8, 12.1, 13.3, 14.3, 22.2, 22.5
+
+ASSETS & PUBLIC:
+  assets/js/main.js .................... 3.4, 9.4, 14.1
+  assets/css/styles.css ................ 13.1, 13.2, 13.3, 13.4, 14.2
+  assets/css/ux-polish.css ............. 22.1 (NEW global UI/UX polish v5)
+  assets/css/home.css .................. 22.1
+  assets/css/sidebar.css ............... 22.1
+  assets/css/admin.css ................. 13.3, 13.4
+  assets/css/auth.css .................. 13.3, 13.4
+  assets/images/logo*.png .............. 12.4, 22.7
+  Logo/UEMP logo.png ................... 12.4, 22.7 (1.24 MB — relocate)
+  Public/manifest.json ................. 9.4, 15.3
+  Public/offline.html .................. 15.2
+  Public/.well-known/security.txt ...... 20.5
+  Public/uploads/.htaccess ............. keep + Nginx parity (2.5)
+
+TESTS:
+  tests/security_regression.php ........ 19.4
+  tests/run_all.py ..................... 19.2
+  tests/run_browser_tests.py ........... 19.2
+  tests/php_runner.php ................. 19.1, 19.4
+  tests/cleanup.php .................... 19.1
+  tests/models/*.php (5 files) ......... 5.5, 19.4
+  tests/e2e/e2e_helper.py .............. 19.2
+  tests/e2e/test_browser_flow.py ....... 19.2, 19.3
+  tests/e2e/test_*.py (4 files) ........ 19.4
+  tests/e2e/test_state.txt ............. 0.2, 0.5, 22.7
+  tests/e2e/error_screenshot.png ....... 0.5, 22.7
+  tests/__pycache__/, e2e/__pycache__/ . 22.7
+
+================================================================================
+APPENDIX B — CONFIRMED DEAD / UNUSED CODE & TABLES
+================================================================================
+  - models/Election.php :: findActiveByUniversity()   (never called + bad enum)
+  - models/Position.php :: update()                   (never called)
+  - models/Candidate.php :: findPendingApplications() (never called)
+  - database.sql :: table `admin_activity_logs`       (never written or read)
+  - views/auth/login.php :: ?success=password_reset_sent&reset_token=... (dead)
+  - views/user/profile.php :: lines 183-210           (duplicate dead card!)
+  - middleware/AuthMiddleware.php :: $_SESSION['redirect_url'] (saved, unread)
+  - views/superadmin/settings.php :: all 6 global settings (saved, unread)
+  - views/commissioner/dashboard.php :: lines 130-135 (hardcoded fake checks)
+  - tests/e2e/test_browser_flow.py :: lines 529-535   (no-op console check)
+  - tests/check_comm.php                              (stray debug script)
+
+================================================================================
+RECOMMENDED REMAINING PRIORITY ORDER (AS OF 2026-12-30)
+================================================================================
+  Completed Since 12-29:
+    - [x] Mail Engine (16.1/16.4): Pure-PHP SMTP (STARTTLS/SSL) + Resend API +
+          AES-256-GCM DB config override + in-app quick-fill presets (Gmail,
+          Brevo, Outlook/M365, Resend) + queue diagnostics & absolute_url().
+    - [x] Bulk CSV Voter Import (17.2) + Q&A moderation.
+    - [x] TOTP MFA UI & Policy (18.1): Profile setup/disable, 8 recovery codes,
+          5-min challenge/5-attempt lockout, require_staff_mfa global toggle.
+    - [x] Merkle Bulletin Board UI (18.3) + Privacy retention cron (18.6).
+    - [x] Public REST API v1 (18.4): /api/openapi (3.1.0), ETag/304, CORS.
+    - [x] Migration 006 (21.6): 184 unis short_code/category, dept metadata.
+    - [x] Security & QA (19.4/19.5): security_regression (45/45),
+          integration_security (18/18), model suites (71/71), phpstan.neon.dist,
+          .gitleaks.toml, router.php security.txt/favicon, logo_512 optimization.
+    - [x] Full Neumorphism (Soft UI) Light/Dark redesign + sw.js uemp-assets-v5
+          + Command Palette footer indexing + reusable view partials (22.5).
+    - [x] Deep Documentation Suite (2026-12-30): Rewrote README.md, deepened
+          docs/SECURITY_MODEL.md & docs/INCIDENT_RUNBOOK.md, and added
+          docs/ARCHITECTURE.md, docs/API_REFERENCE.md, docs/DEPLOYMENT_AND_OPS.md.
+
+  Immediate (Owner Only):
+    - [ ] Save live Brevo / Gmail / Resend credentials in /superadmin/settings
+          and verify test delivery + email_queue status.
+    - [ ] Rotate Supabase DB password & account passwords; scrub legacy commit
+          0c41b2c (credentials.txt, database.sqlite, config/install.lock) before
+          any public repository push.
+    - [ ] Confirm cleanup/deletion of stale empty draft elections #5-#8 on FCUB #77.
+    - [ ] Enroll TOTP MFA on super_admin #1, then enable require_staff_mfa=on.
+
+  Production Deployment:
+    - [ ] Deploy behind HTTPS + HSTS with Nginx parity (add database|scripts|
+          docs|lang|deploy to internal deny regex) and schedule all 5 CLI crons.
+
+  Architecture (Later):
+    - [ ] 9.6 Composer PSR-4 + Public/ docroot; 13.4/14.3 Nonce-based CSP;
+          22.2/22.4 Further inline style/controller decomposition & WCAG AA audit.
+================================================================================

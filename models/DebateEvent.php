@@ -46,13 +46,76 @@ class DebateEvent {
      * @param int $id
      * @return bool
      */
-    public static function delete(int $id): bool {
+    public static function delete(int $id, ?int $university_id = null): bool {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("DELETE FROM debate_events WHERE id = :id");
-            return $stmt->execute(['id' => $id]);
+            $sql = "DELETE FROM debate_events WHERE id = :id";
+            $params = ['id' => $id];
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " AND election_id IN (SELECT id FROM elections WHERE university_id = :uni_id)";
+                $params['uni_id'] = $university_id;
+            }
+            $stmt = $db->prepare($sql);
+            if (!$stmt->execute($params)) {
+                return false;
+            }
+            return $stmt->rowCount() > 0;
         } catch (PDOException $e) {
             error_log("DebateEvent::delete error: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    public static function findById(int $id): ?array {
+        try {
+            $db = Database::getInstance();
+            $stmt = $db->prepare("
+                SELECT d.*, e.title as election_title, e.university_id
+                FROM debate_events d
+                JOIN elections e ON d.election_id = e.id
+                WHERE d.id = :id LIMIT 1
+            ");
+            $stmt->execute(['id' => $id]);
+            $row = $stmt->fetch();
+            return $row ?: null;
+        } catch (PDOException $e) {
+            error_log("DebateEvent::findById error: " . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Update an existing debate event with strict https:// livestream URL validation.
+     */
+    public static function update(int $id, array $data, ?int $university_id = null): bool {
+        $url = trim((string)($data['livestream_url'] ?? ''));
+        if ($url !== '' && !preg_match('#^https://#i', $url)) {
+            return false;
+        }
+        try {
+            $db = Database::getInstance();
+            $sql = "
+                UPDATE debate_events
+                SET title = :title, description = :description, event_date = :event_date,
+                    location = :location, livestream_url = :livestream_url
+                WHERE id = :id
+            ";
+            $params = [
+                'title'          => trim((string)$data['title']),
+                'description'    => trim((string)($data['description'] ?? '')),
+                'event_date'     => $data['event_date'],
+                'location'       => trim((string)$data['location']),
+                'livestream_url' => $url !== '' ? $url : null,
+                'id'             => $id,
+            ];
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " AND election_id IN (SELECT id FROM elections WHERE university_id = :uni_id)";
+                $params['uni_id'] = $university_id;
+            }
+            $stmt = $db->prepare($sql);
+            return $stmt->execute($params) && $stmt->rowCount() > 0;
+        } catch (PDOException $e) {
+            error_log("DebateEvent::update error: " . $e->getMessage());
             return false;
         }
     }

@@ -24,20 +24,20 @@ $success_msg = $_GET['success'] ?? '';
 
 <div style="max-width: 800px; margin: 0 auto; padding: 20px 0;">
     <div style="margin-bottom: 32px; text-align: center;">
-        <h1 style="font-family: var(--font-heading); font-size: 32px; font-weight: 800; margin-bottom: 8px; background: linear-gradient(135deg, #FFFFFF, var(--text-secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Edit Campaign Page</h1>
+        <h1 style="font-family: var(--font-heading); font-size: 32px; font-weight: 800; margin-bottom: 8px; background: linear-gradient(135deg, var(--text-primary), var(--text-secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Edit Campaign Page</h1>
         <p style="color: var(--text-secondary); font-size: 15px;">Configure your public campaign portfolio to present your goals to voters.</p>
     </div>
 
     <!-- Alerts -->
     <?php if (!empty($error_msg)): ?>
         <div class="auth-status status-error" style="margin-bottom: 24px; padding: 14px 20px; border-radius: 8px; display: flex; align-items: center; gap: 10px; background: rgba(239, 68, 68, 0.1); color: rgb(239, 68, 68); border: 1px solid rgba(239, 68, 68, 0.2);">
-            <span>❌ <?php echo esc(str_replace('_', ' ', $error_msg)); ?></span>
+            <span style="display:inline-flex;align-items:center;gap:8px;"><?= uemp_icon('x-circle', 16) ?> <?php echo esc(str_replace('_', ' ', $error_msg)); ?></span>
         </div>
     <?php endif; ?>
 
     <?php if (!empty($success_msg)): ?>
         <div class="auth-status status-success" style="margin-bottom: 24px; padding: 14px 20px; border-radius: 8px; display: flex; align-items: center; gap: 10px; background: rgba(16, 185, 129, 0.1); color: rgb(16, 185, 129); border: 1px solid rgba(16, 185, 129, 0.2);">
-            <span>✅ <?php echo esc(str_replace('_', ' ', $success_msg)); ?></span>
+            <span style="display:inline-flex;align-items:center;gap:8px;"><?= uemp_icon('check-circle', 16) ?> <?php echo esc(str_replace('_', ' ', $success_msg)); ?></span>
         </div>
     <?php endif; ?>
 
@@ -48,64 +48,72 @@ $success_msg = $_GET['success'] ?? '';
                 <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0;">Campaign Portfolio Fields</h3>
                 <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0 0;">These values will show on the Candidates comparison page.</p>
             </div>
-            <a href="/user/candidates" class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px; border-radius: 6px; text-decoration: none;">View Candidate Directory</a>
+            <a href="<?= url('/user/candidates') ?>" class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px; border-radius: 6px; text-decoration: none;">View Candidate Directory</a>
         </div>
 
-        <form action="/user/campaign_update" method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 24px;">
+        <form action="<?= url('/user/campaign_update') ?>" method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 24px;">
             <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
-            <input type="hidden" name="current_banner" value="<?php echo esc($campaign['banner'] ?? ''); ?>">
 
             <!-- Current Banner display -->
+            <?php
+            $safe_campaign_banner = (!empty($campaign['banner']) && preg_match('/^[a-zA-Z0-9_\-]+\.(jpg|jpeg|png|webp)$/i', $campaign['banner']))
+                ? $campaign['banner'] : '';
+            ?>
             <div>
-                <label style="font-size: 14px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 8px;">Campaign Profile Banner:</label>
-                <div id="banner-preview" style="height: 140px; border-radius: 8px; margin-bottom: 12px; border: 1px solid var(--border-color); background: <?php echo !empty($campaign['banner']) ? 'url(/Public/uploads/' . esc($campaign['banner']) . ') center/cover' : 'linear-gradient(135deg, rgb(var(--color-primary-rgb)), rgb(var(--color-secondary-rgb)))'; ?>;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <label style="font-size: 14px; font-weight: 600; color: var(--text-secondary); margin: 0;">Campaign Profile Banner:</label>
+                    <?php if ($safe_campaign_banner !== ''): ?>
+                        <small style="color: var(--text-muted); font-size: 12px;">Upload a new image below to replace the current banner</small>
+                    <?php endif; ?>
                 </div>
-                <input type="file" name="banner" id="banner-upload" accept="image/jpeg,image/png" style="font-size: 13px; color: var(--text-secondary);">
-                <small style="color: var(--text-muted); display: block; margin-top: 4px;">Recommended size: 800x300px. JPG/PNG, maximum 5MB.</small>
+                <div id="banner-preview" style="height: 140px; border-radius: 8px; margin-bottom: 12px; border: 1px solid var(--border-color); background: <?php echo $safe_campaign_banner !== '' ? 'url(' . esc(asset_url('/Public/uploads/' . $safe_campaign_banner)) . ') center/cover' : 'linear-gradient(135deg, rgb(var(--color-primary-rgb)), rgb(var(--color-secondary-rgb)))'; ?>;">
+                </div>
+                <input type="file" name="banner" id="banner-upload" accept="image/jpeg,image/png,image/webp" style="font-size: 13px; color: var(--text-secondary);">
+                <small style="color: var(--text-muted); display: block; margin-top: 4px;">Recommended size: 800x300px. JPG/PNG/WebP, maximum 5MB.</small>
             </div>
 
             <!-- Biography -->
             <div style="display: flex; flex-direction: column; gap: 8px;">
-                <label for="biography" style="font-size: 14px; font-weight: 600; color: var(--text-secondary);">Biography Statement / Intro:</label>
-                <textarea name="biography" id="biography" rows="4" placeholder="Tell voters about yourself, your background, and your personality..." style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 12px; border-radius: 8px; font-size: 14px; outline: none; width: 100%; font-family: inherit; line-height: 1.5; resize: vertical;"><?php echo esc($campaign['biography'] ?? ''); ?></textarea>
+                <label for="biography" class="form-label" style="margin-bottom: 0;">Biography Statement / Intro:</label>
+                <textarea name="biography" id="biography" rows="4" class="form-input" placeholder="Tell voters about yourself, your background, and your personality..." style="resize: vertical;"><?php echo esc($campaign['biography'] ?? ''); ?></textarea>
             </div>
 
             <!-- Manifesto -->
             <div style="display: flex; flex-direction: column; gap: 8px;">
-                <label for="manifesto" style="font-size: 14px; font-weight: 600; color: var(--text-secondary); display: flex; justify-content: space-between;">
+                <label for="manifesto" class="form-label" style="margin-bottom: 0; display: flex; justify-content: space-between;">
                     <span>Manifesto & Goals:</span>
-                    <span style="color: red; font-size: 12px;">* Required</span>
+                    <span style="color: #EF4444; font-size: 12px;">* Required</span>
                 </label>
-                <textarea name="manifesto" id="manifesto" rows="4" required placeholder="Outline your key promises, manifesto points, and target deliverables if elected..." style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 12px; border-radius: 8px; font-size: 14px; outline: none; width: 100%; font-family: inherit; line-height: 1.5; resize: vertical;"><?php echo esc($campaign['manifesto'] ?? $candidate['manifesto'] ?? ''); ?></textarea>
+                <textarea name="manifesto" id="manifesto" rows="4" class="form-input" required placeholder="Outline your key promises, manifesto points, and target deliverables if elected..." style="resize: vertical;"><?php echo esc($campaign['manifesto'] ?? $candidate['manifesto'] ?? ''); ?></textarea>
             </div>
 
             <!-- Vision & Mission -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
                 <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <label for="vision" style="font-size: 14px; font-weight: 600; color: var(--text-secondary);">Your Vision:</label>
-                    <textarea name="vision" id="vision" rows="3" placeholder="Where do you see the student body in the future..." style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 12px; border-radius: 8px; font-size: 14px; outline: none; width: 100%; font-family: inherit; line-height: 1.5; resize: vertical;"><?php echo esc($campaign['vision'] ?? ''); ?></textarea>
+                    <label for="vision" class="form-label" style="margin-bottom: 0;">Your Vision:</label>
+                    <textarea name="vision" id="vision" rows="3" class="form-input" placeholder="Where do you see the student body in the future..." style="resize: vertical;"><?php echo esc($campaign['vision'] ?? ''); ?></textarea>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <label for="mission" style="font-size: 14px; font-weight: 600; color: var(--text-secondary);">Your Mission:</label>
-                    <textarea name="mission" id="mission" rows="3" placeholder="How do you plan to achieve that vision..." style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 12px; border-radius: 8px; font-size: 14px; outline: none; width: 100%; font-family: inherit; line-height: 1.5; resize: vertical;"><?php echo esc($campaign['mission'] ?? ''); ?></textarea>
+                    <label for="mission" class="form-label" style="margin-bottom: 0;">Your Mission:</label>
+                    <textarea name="mission" id="mission" rows="3" class="form-input" placeholder="How do you plan to achieve that vision..." style="resize: vertical;"><?php echo esc($campaign['mission'] ?? ''); ?></textarea>
                 </div>
             </div>
 
             <!-- Experience -->
             <div style="display: flex; flex-direction: column; gap: 8px;">
-                <label for="experience" style="font-size: 14px; font-weight: 600; color: var(--text-secondary);">Relevant Experience:</label>
-                <textarea name="experience" id="experience" rows="3" placeholder="Mention previous leadership positions, club memberships, or organization experience..." style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 12px; border-radius: 8px; font-size: 14px; outline: none; width: 100%; font-family: inherit; line-height: 1.5; resize: vertical;"><?php echo esc($campaign['experience'] ?? ''); ?></textarea>
+                <label for="experience" class="form-label" style="margin-bottom: 0;">Relevant Experience:</label>
+                <textarea name="experience" id="experience" rows="3" class="form-input" placeholder="Mention previous leadership positions, club memberships, or organization experience..." style="resize: vertical;"><?php echo esc($campaign['experience'] ?? ''); ?></textarea>
             </div>
 
             <!-- Achievements -->
             <div style="display: flex; flex-direction: column; gap: 8px;">
-                <label for="achievements" style="font-size: 14px; font-weight: 600; color: var(--text-secondary);">Key Achievements:</label>
-                <textarea name="achievements" id="achievements" rows="3" placeholder="List key achievements, projects managed, or events organized..." style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 12px; border-radius: 8px; font-size: 14px; outline: none; width: 100%; font-family: inherit; line-height: 1.5; resize: vertical;"><?php echo esc($campaign['achievements'] ?? ''); ?></textarea>
+                <label for="achievements" class="form-label" style="margin-bottom: 0;">Key Achievements:</label>
+                <textarea name="achievements" id="achievements" rows="3" class="form-input" placeholder="List key achievements, projects managed, or events organized..." style="resize: vertical;"><?php echo esc($campaign['achievements'] ?? ''); ?></textarea>
             </div>
 
             <!-- Submit trigger -->
             <div style="display: flex; justify-content: flex-end; margin-top: 12px; gap: 12px;">
-                <a href="/user/profile" class="btn btn-secondary" style="padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">Cancel</a>
+                <a href="<?= url('/user/profile') ?>" class="btn btn-secondary" style="padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">Cancel</a>
                 <button type="submit" class="btn btn-primary" style="padding: 12px 36px; border-radius: 8px; font-size: 14px; font-weight: 600;">Save Campaign Portfolio</button>
             </div>
         </form>

@@ -1,18 +1,44 @@
 # University Election Management Platform (.gitignore)
 
-# Temporary debug & log files
+# Environment / Secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+credentials.txt
+config/install.lock
+
+# Temporary debug, state & log files
 debug_*.txt
 *.log
 scratch/
 .system_generated/
+storage/logs/
+storage/backups/
+storage/cache/
+tests/e2e/test_state.txt
+tests/e2e/error_screenshot.png
 
-# Database files
-database.sqlite-journal
+# Database files & backups
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.db
 *.db-journal
+*.sql.bak
 
-# Environment / Secret Overrides
-.env
-.env.local
+# User-uploaded runtime media (keep security config)
+Public/uploads/*
+!Public/uploads/.htaccess
+!Public/uploads/.gitkeep
+
+# Composer dependencies
+vendor/
+
+# Python bytecode caches
+__pycache__/
+*.pyc
 
 # OS / Editor generated files
 .DS_Store

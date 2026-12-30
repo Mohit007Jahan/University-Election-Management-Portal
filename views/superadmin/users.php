@@ -52,7 +52,7 @@ $current_page = (int)($_GET['page'] ?? 1);
 /* User Grid Panel */
 .users-table-panel {
     background: var(--bg-surface); border: 1px solid var(--border-color);
-    border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-md);
+    border-radius: 14px; overflow-x: auto; box-shadow: var(--shadow-md);
 }
 .users-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .users-table thead tr { background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--border-color); }
@@ -109,18 +109,19 @@ $current_page = (int)($_GET['page'] ?? 1);
 
 /* Modals */
 .modal-overlay {
-    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+    position: fixed; inset: 0; padding: 20px;
+    background: rgba(0,0,0,0.65); backdrop-filter: blur(8px);
     display: flex; align-items: center; justify-content: center;
-    z-index: 1000; opacity: 0; pointer-events: none;
-    transition: opacity 0.25s ease;
+    z-index: 2100; opacity: 0; pointer-events: none;
+    transition: opacity 0.2s ease;
 }
 .modal-overlay.active { opacity: 1; pointer-events: auto; }
 .modal-card {
-    background: var(--bg-surface); border: 1px solid var(--border-color);
+    background: var(--bg-surface-opaque); border: 1px solid var(--border-color);
     border-radius: 16px; width: 100%; max-width: 580px;
+    max-height: 90vh; overflow-y: auto;
     padding: 28px; box-shadow: var(--shadow-2xl);
-    transform: translateY(20px); transition: transform 0.25s ease;
+    transform: translateY(16px); transition: transform 0.2s ease;
 }
 .modal-overlay.active .modal-card { transform: translateY(0); }
 .modal-header {
@@ -142,7 +143,7 @@ $current_page = (int)($_GET['page'] ?? 1);
 <!-- Page Header -->
 <div class="um-header">
     <div>
-        <h1 class="um-title">👥 Global User Management</h1>
+        <h1 class="um-title" style="display:flex;align-items:center;gap:10px;"><?= uemp_icon('users', 24) ?> Global User Management</h1>
         <p class="um-subtitle">Create, modify, suspend, or delete administrators, commissioners, and students globally.</p>
     </div>
     <button class="btn btn-primary" onclick="openCreateModal()">＋ Create New User</button>
@@ -190,7 +191,7 @@ $current_page = (int)($_GET['page'] ?? 1);
             </select>
         </div>
         <button type="submit" class="btn btn-secondary" style="height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
-            🔍 Search
+            <?= uemp_icon('search', 15) ?> Search
         </button>
     </form>
 </div>
@@ -199,7 +200,7 @@ $current_page = (int)($_GET['page'] ?? 1);
 <div class="users-table-panel">
     <?php if (empty($users)): ?>
         <div class="empty-state">
-            <div style="font-size: 40px; margin-bottom: 12px;">🔍</div>
+            <div style="color:var(--text-muted); margin-bottom:12px; display:inline-flex;"><?= uemp_icon('search', 36) ?></div>
             <p>No user records found matching the specified filters.</p>
         </div>
     <?php else: ?>
@@ -220,10 +221,10 @@ $current_page = (int)($_GET['page'] ?? 1);
                         <td>
                             <div class="user-meta-info">
                                 <?php if (!empty($user['photo'])): ?>
-                                    <img src="/Public/uploads/<?php echo esc($user['photo']); ?>" class="user-avatar-circle" alt="">
+                                    <img src="<?= esc(asset_url('/Public/uploads/' . $user['photo'])) ?>" class="user-avatar-circle" alt="<?= esc($user['full_name']) ?>">
                                 <?php else: ?>
                                     <div class="user-avatar-placeholder">
-                                        <?php echo strtoupper(substr($user['full_name'], 0, 1)); ?>
+                                        <?php echo esc(mb_strtoupper(mb_substr((string)($user['full_name'] ?? '?'), 0, 1))); ?>
                                     </div>
                                 <?php endif; ?>
                                 <div>
@@ -261,14 +262,14 @@ $current_page = (int)($_GET['page'] ?? 1);
                                     <form method="POST" action="<?= url('/superadmin/verify_user') ?>" class="inline-form" style="display: inline;">
                                         <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                         <input type="hidden" name="user_id" value="<?php echo esc((string)$user['id']); ?>">
-                                        <button type="submit" class="btn-xs btn-verify" title="Verify user" style="padding: 4px 8px; font-size: 11px;">✓ Verify</button>
+                                        <button type="submit" class="btn-xs btn-verify" title="Verify user" style="padding: 4px 8px; font-size: 11px; display:inline-flex; align-items:center; gap:3px;"><?= uemp_icon('check', 12) ?> Verify</button>
                                     </form>
                                     <!-- Reject -->
                                     <form method="POST" action="<?= url('/superadmin/reject_user') ?>" class="inline-form" style="display: inline;">
                                         <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                         <input type="hidden" name="user_id" value="<?php echo esc((string)$user['id']); ?>">
                                         <button type="submit" class="btn-xs btn-reject" title="Reject user" style="padding: 4px 8px; font-size: 11px;"
-                                                onclick="return confirm('Reject this registration?');">✗ Reject</button>
+                                                data-confirm="Reject this registration?" data-confirm-title="Reject User" data-confirm-type="danger">Reject</button>
                                     </form>
                                 <?php elseif ($user['status'] === 'verified'): ?>
                                     <!-- Suspend -->
@@ -276,22 +277,23 @@ $current_page = (int)($_GET['page'] ?? 1);
                                         <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                         <input type="hidden" name="user_id" value="<?php echo esc((string)$user['id']); ?>">
                                         <button type="submit" class="btn-xs btn-suspend" title="Suspend user" style="padding: 4px 8px; font-size: 11px;"
-                                                onclick="return confirm('Suspend this user?');">⏸ Suspend</button>
+                                                data-confirm="Suspend this user?" data-confirm-title="Suspend User" data-confirm-type="warning">Suspend</button>
                                     </form>
                                 <?php endif; ?>
 
-                                <button class="btn-xs" style="background: rgba(59, 130, 246, 0.15); color: rgb(96, 165, 250); border: 1px solid rgba(59, 130, 246, 0.35); padding: 4px 8px; font-size: 11px; border-radius: 4px; cursor: pointer;" 
-                                    onclick='openEditModal(<?php echo json_encode($user, JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'>
-                                    ✏️ Edit
+                                <button type="button" class="btn-xs js-open-edit-user" style="background: rgba(59, 130, 246, 0.15); color: rgb(96, 165, 250); border: 1px solid rgba(59, 130, 246, 0.35); padding: 4px 8px; font-size: 11px; border-radius: 4px; cursor: pointer;" 
+                                    data-user="<?= esc(json_encode($user, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)) ?>">
+                                    Edit
                                 </button>
-                                <button class="btn-xs" style="background: rgba(245, 158, 11, 0.15); color: rgb(251, 191, 36); border: 1px solid rgba(245, 158, 11, 0.35); padding: 4px 8px; font-size: 11px; border-radius: 4px; cursor: pointer;" 
-                                    onclick="openPasswordModal(<?php echo $user['id']; ?>, '<?php echo esc($user['full_name']); ?>')">
-                                    🔑 Password
+                                <button type="button" class="btn-xs js-open-password-modal" style="background: rgba(245, 158, 11, 0.15); color: rgb(251, 191, 36); border: 1px solid rgba(245, 158, 11, 0.35); padding: 4px 8px; font-size: 11px; border-radius: 4px; cursor: pointer;" 
+                                    data-user-id="<?php echo (int)$user['id']; ?>"
+                                    data-user-name="<?php echo esc($user['full_name']); ?>">
+                                    Password
                                 </button>
-                                <form action="<?= url('/superadmin/delete_user') ?>" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to permanently delete this user account? This cannot be undone.');">
+                                <form action="<?= url('/superadmin/delete_user') ?>" method="POST" style="display: inline;" data-confirm="Are you sure you want to permanently delete this user account? This cannot be undone." data-confirm-title="Delete User" data-confirm-type="danger">
                                     <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                     <input type="hidden" name="user_id" value="<?php echo $user['id']; ?>">
-                                    <button type="submit" class="btn-xs btn-delete" style="padding: 4px 8px; font-size: 11px;">🗑️ Delete</button>
+                                    <button type="submit" class="btn-xs btn-delete" style="padding: 4px 8px; font-size: 11px;">Delete</button>
                                 </form>
                             </div>
                         </td>
@@ -339,7 +341,7 @@ $current_page = (int)($_GET['page'] ?? 1);
                     <label for="c_role" class="form-label">System Role *</label>
                     <select name="role_id" id="c_role" class="form-input" required onchange="onRoleChange(this.value, 'c_dept_group', 'c_batch_group', 'c_comm_scope_group')">
                         <?php foreach ($roles as $r): ?>
-                            <option value="<?php echo $r['id']; ?>" <?php echo (int)$r['id'] === 4 ? 'selected' : ''; ?>>
+                            <option value="<?php echo $r['id']; ?>" data-role-name="<?php echo esc($r['name']); ?>" <?php echo ($r['name'] ?? '') === 'student' ? 'selected' : ''; ?>>
                                 <?php echo esc(ucwords(str_replace('_', ' ', $r['name']))); ?>
                             </option>
                         <?php endforeach; ?>
@@ -374,7 +376,7 @@ $current_page = (int)($_GET['page'] ?? 1);
                     <label for="c_pass" class="form-label">Password *</label>
                     <div class="password-input-container">
                         <input type="password" name="password" id="c_pass" class="form-input" placeholder="At least 8 chars..." required>
-                        <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">👁️</button>
+                        <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">Show</button>
                     </div>
                 </div>
                 <div class="form-group">
@@ -433,7 +435,7 @@ $current_page = (int)($_GET['page'] ?? 1);
 <div id="edit_modal" class="modal-overlay">
     <div class="modal-card">
         <div class="modal-header">
-            <h3 class="modal-title">✏️ Edit User Details</h3>
+            <h3 class="modal-title" style="display:flex;align-items:center;gap:8px;"><?= uemp_icon('user', 18) ?> Edit User Details</h3>
             <button class="modal-close" onclick="closeEditModal()">&times;</button>
         </div>
         <form action="<?= url('/superadmin/edit_user') ?>" method="POST" id="edit_form">
@@ -449,7 +451,7 @@ $current_page = (int)($_GET['page'] ?? 1);
                     <label for="e_role" class="form-label">System Role *</label>
                     <select name="role_id" id="e_role" class="form-input" required onchange="onRoleChange(this.value, 'e_dept_group', 'e_batch_group', 'e_comm_scope_group')">
                         <?php foreach ($roles as $r): ?>
-                            <option value="<?php echo $r['id']; ?>"><?php echo esc(ucwords(str_replace('_', ' ', $r['name']))); ?></option>
+                            <option value="<?php echo $r['id']; ?>" data-role-name="<?php echo esc($r['name']); ?>"><?php echo esc(ucwords(str_replace('_', ' ', $r['name']))); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -535,7 +537,7 @@ $current_page = (int)($_GET['page'] ?? 1);
 <div id="password_modal" class="modal-overlay">
     <div class="modal-card" style="max-width: 440px;">
         <div class="modal-header">
-            <h3 class="modal-title">🔑 Change Password</h3>
+            <h3 class="modal-title" style="display:flex;align-items:center;gap:8px;"><?= uemp_icon('key', 18) ?> Change Password</h3>
             <button class="modal-close" onclick="closePasswordModal()">&times;</button>
         </div>
         <form action="<?= url('/superadmin/change_password') ?>" method="POST" id="password_form">
@@ -550,7 +552,7 @@ $current_page = (int)($_GET['page'] ?? 1);
                 <label for="p_pass" class="form-label">New Password *</label>
                 <div class="password-input-container">
                     <input type="password" name="password" id="p_pass" class="form-input" placeholder="Min 8 characters, with symbol & number..." required>
-                    <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">👁️</button>
+                    <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">Show</button>
                 </div>
             </div>
 
@@ -639,9 +641,13 @@ function toggleCommDepts(scopeSelectId, deptsGroupId, uniInputId, deptsChksId, s
 function onRoleChange(roleId, deptGroupId, batchGroupId, commScopeGroupId = null) {
     const deptGroup = document.getElementById(deptGroupId);
     const batchGroup = document.getElementById(batchGroupId);
+    const roleSelectId = (commScopeGroupId && commScopeGroupId.startsWith('c_')) ? 'c_role' : 'e_role';
+    const roleSelect = document.getElementById(roleSelectId);
+    const selectedOpt = roleSelect ? roleSelect.querySelector(`option[value="${roleId}"]`) : null;
+    const roleName = selectedOpt ? (selectedOpt.dataset.roleName || '') : '';
     
-    // Role 4 = Student. Only show departments and batches for students.
-    if (parseInt(roleId) === 4) {
+    // Only show departments and batches for students.
+    if (roleName === 'student') {
         deptGroup.style.display = "block";
         batchGroup.style.display = "block";
         deptGroup.querySelector('select').setAttribute('required', 'required');
@@ -655,7 +661,7 @@ function onRoleChange(roleId, deptGroupId, batchGroupId, commScopeGroupId = null
 
     if (commScopeGroupId) {
         const commGroup = document.getElementById(commScopeGroupId);
-        if (parseInt(roleId) === 2) { // 2 = election_commissioner
+        if (roleName === 'election_commissioner') {
             commGroup.style.display = "block";
             const uniSelectId = commScopeGroupId.startsWith('c_') ? 'c_uni' : 'e_uid_uni_id';
             const scopeSelectId = commScopeGroupId.startsWith('c_') ? 'c_comm_scope' : 'e_comm_scope';
@@ -746,25 +752,30 @@ function openEditModal(user) {
     // Trigger role visibility check
     onRoleChange(user.role_id, 'e_dept_group', 'e_batch_group', 'e_comm_scope_group');
 
-    if (parseInt(user.role_id) === 2) {
+    if ((user.role_name || '') === 'election_commissioner') {
         document.getElementById('e_comm_scope').value = user.commissioner_scope || 'university';
         toggleCommDepts('e_comm_scope', 'e_comm_depts_group', 'e_uid_uni_id', 'e_comm_depts_checkboxes', user.commissioner_departments || '');
     }
 
     // Fetch depts/batches for this university, and preset selections
     onUniversityChange(user.university_id, 'e_dept', 'e_batch', 'e_dept_group', 'e_batch_group', (data) => {
-        document.getElementById('e_dept').value = user.department_id || '';
+        const deptSelect = document.getElementById('e_dept');
+        if (deptSelect && user.department_id) {
+            deptSelect.value = String(user.department_id);
+        }
         
         // Filter and display batches for this department
         const batchSelect = document.getElementById('e_batch');
         batchSelect.innerHTML = '<option value="">-- Choose Batch --</option>';
-        data.batches.filter(b => b.department_id == user.department_id).forEach(b => {
+        data.batches.filter(b => String(b.department_id) === String(user.department_id)).forEach(b => {
             const opt = document.createElement('option');
-            opt.value = b.id;
+            opt.value = String(b.id);
             opt.textContent = b.name;
             batchSelect.appendChild(opt);
         });
-        batchSelect.value = user.batch_id || '';
+        if (user.batch_id) {
+            batchSelect.value = String(user.batch_id);
+        }
     });
 
     document.getElementById('edit_modal').classList.add('active');
@@ -782,4 +793,31 @@ function openPasswordModal(id, name) {
 function closePasswordModal() {
     document.getElementById('password_modal').classList.remove('active');
 }
+
+// Delegated click handlers (prevents inline JS string-breakout XSS)
+document.addEventListener('click', function(e) {
+    const editBtn = e.target.closest('.js-open-edit-user');
+    if (editBtn) {
+        try {
+            openEditModal(JSON.parse(editBtn.dataset.user || '{}'));
+        } catch (err) {
+            console.error('Failed to parse user record:', err);
+        }
+        return;
+    }
+    const pwdBtn = e.target.closest('.js-open-password-modal');
+    if (pwdBtn) {
+        openPasswordModal(pwdBtn.dataset.userId, pwdBtn.dataset.userName || '');
+    }
+    if (e.target.classList.contains('modal-overlay')) {
+        e.target.classList.remove('active');
+    }
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeCreateModal();
+        closeEditModal();
+        closePasswordModal();
+    }
+});
 </script>

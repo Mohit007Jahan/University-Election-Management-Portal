@@ -26,8 +26,9 @@ $success = $_GET['success'] ?? '';
 <style>
 /* ── Election Management page-specific styles ── */
 .em-container {
-    display: grid; grid-template-columns: 320px 1fr; gap: 32px; align-items: start;
+    display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 28px; align-items: start;
 }
+.em-container > *, .create-card, .election-card { min-width: 0; max-width: 100%; }
 .create-card {
     background: var(--bg-surface); border: 1px solid var(--border-color);
     border-radius: 14px; padding: 24px; box-shadow: var(--shadow-md);
@@ -100,13 +101,13 @@ function toggleScopeInputs(scopeValue, suffix) {
 <!-- Global Alerts -->
 <?php if (!empty($error)): ?>
     <div class="auth-status status-error" style="margin-bottom: 24px; padding: 14px 20px; border-radius: 8px; display: flex; align-items: center; gap: 10px; background: rgba(239, 68, 68, 0.1); color: rgb(239, 68, 68); border: 1px solid rgba(239, 68, 68, 0.2);">
-        <span>❌ <?php echo esc(str_replace('_', ' ', $error)); ?></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><?= uemp_icon('x-circle', 16) ?> <?php echo esc(str_replace('_', ' ', $error)); ?></span>
     </div>
 <?php endif; ?>
 
 <?php if (!empty($success)): ?>
     <div class="auth-status status-success" style="margin-bottom: 24px; padding: 14px 20px; border-radius: 8px; display: flex; align-items: center; gap: 10px; background: rgba(16, 185, 129, 0.1); color: rgb(16, 185, 129); border: 1px solid rgba(16, 185, 129, 0.2);">
-        <span>✅ <?php echo esc(str_replace('_', ' ', $success)); ?></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><?= uemp_icon('check-circle', 16) ?> <?php echo esc(str_replace('_', ' ', $success)); ?></span>
     </div>
 <?php endif; ?>
 
@@ -174,7 +175,7 @@ function toggleScopeInputs(scopeValue, suffix) {
 
             <div class="form-group" style="display: flex; align-items: center; gap: 8px; margin-top: 12px; margin-bottom: 16px;">
                 <input type="checkbox" name="prevent_dummy_votes" id="prevent_dummy_votes" value="1" checked style="cursor: pointer;">
-                <label for="prevent_dummy_votes" class="form-label" style="margin-bottom: 0; cursor: pointer; font-size: 13px;">🛡 Prevent Dummy Votes</label>
+                <label for="prevent_dummy_votes" class="form-label" style="margin-bottom: 0; cursor: pointer; font-size: 13px;"><?= uemp_icon('shield', 13) ?> Prevent Dummy Votes</label>
             </div>
 
             <button type="submit" class="btn btn-primary btn-block" style="margin-top: 10px;">Create Draft</button>
@@ -182,7 +183,7 @@ function toggleScopeInputs(scopeValue, suffix) {
     </aside>
 
     <!-- Right Side: Election Listing with accordion panels -->
-    <main class="elections-list">
+    <div class="elections-list">
         <?php if (empty($elections)): ?>
             <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; padding: 48px; text-align: center;">
                 <p style="color: var(--text-muted); margin: 0;">No elections created yet. Use the form on the left to start.</p>
@@ -201,7 +202,7 @@ function toggleScopeInputs(scopeValue, suffix) {
                             <h2 style="font-family: var(--font-heading); font-size: 20px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px;"><?php echo esc($elec['title']); ?></h2>
                             <p style="color: var(--text-secondary); font-size: 13px; margin: 0; max-width: 550px;"><?php echo esc($elec['description']); ?></p>
                             <div style="display: flex; gap: 20px; margin-top: 10px; font-size: 12px; color: var(--text-muted);">
-                                <span>📅 Start: <?php echo date('M d, Y H:i', strtotime($elec['start_time'])); ?></span>
+                                <span style="display:inline-flex;align-items:center;gap:5px;"><?= uemp_icon('calendar', 13) ?> Start: <?php echo date('M d, Y H:i', strtotime($elec['start_time'])); ?></span>
                                 <span>⌛ End: <?php echo date('M d, Y H:i', strtotime($elec['end_time'])); ?></span>
                             </div>
                         </div>
@@ -212,7 +213,7 @@ function toggleScopeInputs(scopeValue, suffix) {
                             </span>
 
                             <!-- Delete form -->
-                            <form action="<?= url('/admin/delete_election') ?>" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this election? All votes, candidates, and positions will be lost.');">
+                            <form action="<?= url('/admin/delete_election') ?>" method="POST" data-confirm="Are you sure you want to permanently delete this election? All votes, candidates, and positions will be lost." data-confirm-title="Delete Election" data-confirm-type="danger">
                                 <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                 <input type="hidden" name="election_id" value="<?php echo $eid; ?>">
                                 <button type="submit" style="background: none; border: none; color: rgb(var(--color-danger-rgb)); font-size: 12px; cursor: pointer; text-decoration: underline;">Delete Election</button>
@@ -221,14 +222,14 @@ function toggleScopeInputs(scopeValue, suffix) {
                     </div>
 
                     <!-- Layout config and transitions -->
-                    <div style="background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); border-radius: 10px; padding: 18px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                    <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                         <!-- Transition lifecycle status -->
-                        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-                            <form action="<?= url('/admin/transition_election') ?>" method="POST" style="display: flex; align-items: center; gap: 10px; margin: 0;">
+                        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <form action="<?= url('/admin/transition_election') ?>" method="POST" style="display: flex; align-items: center; gap: 8px; margin: 0;">
                                 <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                 <input type="hidden" name="election_id" value="<?php echo $eid; ?>">
                                 <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Lifecycle:</label>
-                                <select name="new_status" class="form-input" style="width: auto; padding: 6px 12px; font-size: 12px; background: var(--bg-surface-opaque);">
+                                <select name="new_status" class="form-input" style="width: auto; padding: 6px 10px; font-size: 12px;">
                                     <?php
                                     $statuses = [
                                         'draft' => 'Draft',
@@ -247,20 +248,28 @@ function toggleScopeInputs(scopeValue, suffix) {
                                     }
                                     ?>
                                 </select>
-                                <button type="submit" class="btn" style="background: rgba(255,255,255,0.05); color: var(--text-primary); padding: 6px 14px; font-size: 12px;">Update</button>
+                                <button type="submit" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">Update</button>
                             </form>
                             
-                            <button type="button" onclick="document.getElementById('edit-rules-form-<?= $eid ?>').style.display = document.getElementById('edit-rules-form-<?= $eid ?>').style.display === 'none' ? 'block' : 'none'" class="btn" style="background: rgba(var(--color-primary-rgb), 0.1); color: rgb(var(--color-primary-rgb)); padding: 6px 14px; font-size: 12px; font-weight: 600; border: 1px solid rgba(var(--color-primary-rgb), 0.2);">⚙ Setup Rules & Details</button>
+                            <button type="button" onclick="document.getElementById('edit-rules-form-<?= $eid ?>').style.display = document.getElementById('edit-rules-form-<?= $eid ?>').style.display === 'none' ? 'block' : 'none'" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">Rules &amp; Details</button>
+
+                            <?php if (in_array($elec['status'], ['result_verification', 'result_publication', 'archive'], true)): ?>
+                                <form action="<?= url('/admin/publish_merkle_root') ?>" method="POST" style="margin: 0;" data-confirm="Publish/update the canonical SHA-256 Merkle root for this election?" data-confirm-title="Publish Merkle Root" data-confirm-type="warning">
+                                    <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
+                                    <input type="hidden" name="election_id" value="<?php echo $eid; ?>">
+                                    <button type="submit" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">Publish Merkle Root</button>
+                                </form>
+                            <?php endif; ?>
                         </div>
 
-                        <div style="font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 8px;">
-                            <span>Scope: <code style="text-transform: uppercase; background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;"><?php echo esc($elec['scope']); ?></code></span>
-                            <span>ID: <code><?php echo $eid; ?></code></span>
+                        <div style="font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 10px;">
+                            <span>Scope: <code style="text-transform: uppercase; background: var(--bg-surface); border: 1px solid var(--border-color); padding: 2px 6px; border-radius: 5px; font-size: 11px;"><?php echo esc($elec['scope']); ?></code></span>
+                            <span class="tabular-nums">ID: <code><?php echo $eid; ?></code></span>
                         </div>
                     </div>
 
                     <!-- Edit Rules & Details Form -->
-                    <div id="edit-rules-form-<?= $eid ?>" style="display: none; background: rgba(0, 0, 0, 0.1); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px; margin-bottom: 24px;">
+                    <div id="edit-rules-form-<?= $eid ?>" style="display: none; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px; margin-bottom: 24px;">
                         <h4 style="font-family: var(--font-heading); font-size: 15px; font-weight: 700; color: var(--text-primary); margin-bottom: 16px;">Configure Election Rules & Timing</h4>
                         
                         <form action="<?= url('/admin/update_election_rules') ?>" method="POST">
@@ -333,7 +342,7 @@ function toggleScopeInputs(scopeValue, suffix) {
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
                                 <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); cursor: pointer;">
                                     <input type="checkbox" name="prevent_dummy_votes" value="1" <?php echo $elec['prevent_dummy_votes'] ? 'checked' : ''; ?>>
-                                    🛡 Prevent Dummy Votes
+                                    <?= uemp_icon('shield', 13) ?> Prevent Dummy Votes
                                 </label>
                                 <div style="display: flex; gap: 8px;">
                                     <button type="button" onclick="document.getElementById('edit-rules-form-<?= $eid ?>').style.display = 'none'" class="btn" style="background: rgba(255,255,255,0.05); color: var(--text-secondary); padding: 8px 16px; font-size: 13px;">Cancel</button>
@@ -344,74 +353,89 @@ function toggleScopeInputs(scopeValue, suffix) {
                     </div>
 
                     <!-- Accordion sections -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
                         <!-- Left accordion column: Positions -->
-                        <div style="background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px;">
-                            <h4 class="accordion-title">📋 Positions (<?php echo count($elec_positions); ?>)</h4>
+                        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 18px;">
+                            <h4 class="accordion-title">Positions (<?php echo count($elec_positions); ?>)</h4>
                             
                             <?php if (empty($elec_positions)): ?>
                                 <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">No ballot positions configured.</p>
                             <?php else: ?>
+                                <div style="overflow-x: auto;">
                                 <table class="nested-table">
                                     <thead>
                                         <tr>
                                             <th>Name</th>
-                                            <th>Limit (Min-Max)</th>
-                                            <th style="text-align: right;">Action</th>
+                                            <th>Limit</th>
+                                            <th style="text-align: right;">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <?php foreach ($elec_positions as $pos): ?>
                                             <tr>
                                                 <td><strong><?php echo esc($pos['name']); ?></strong></td>
-                                                <td><?php echo (int)$pos['minimum_vote_limit'] . ' - ' . (int)$pos['maximum_vote_limit']; ?></td>
-                                                <td style="text-align: right;">
-                                                    <form action="<?= url('/admin/delete_position') ?>" method="POST" style="display: inline;" onsubmit="return confirm('Delete this position?');">
+                                                <td class="tabular-nums"><?php echo (int)$pos['minimum_vote_limit'] . '–' . (int)$pos['maximum_vote_limit']; ?></td>
+                                                <td style="text-align: right; white-space: nowrap;">
+                                                    <details style="display: inline-block; margin-right: 8px; text-align: left;">
+                                                        <summary style="cursor: pointer; color: rgb(var(--color-primary-rgb)); font-size: 11px; font-weight: 600; list-style: none;">Edit</summary>
+                                                        <form action="<?= url('/admin/update_position') ?>" method="POST" style="margin-top: 6px; display: flex; flex-direction: column; gap: 6px; width: 170px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px;">
+                                                            <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
+                                                            <input type="hidden" name="position_id" value="<?php echo (int)$pos['id']; ?>">
+                                                            <input type="text" name="position_name" value="<?php echo esc($pos['name']); ?>" class="form-input" style="padding: 5px 8px; font-size: 12px;" maxlength="100" required>
+                                                            <div style="display: flex; gap: 6px;">
+                                                                <input type="number" name="min_votes" value="<?php echo (int)$pos['minimum_vote_limit']; ?>" min="0" class="form-input" style="padding: 5px 6px; font-size: 12px;" required title="Minimum votes">
+                                                                <input type="number" name="max_votes" value="<?php echo (int)$pos['maximum_vote_limit']; ?>" min="1" class="form-input" style="padding: 5px 6px; font-size: 12px;" required title="Maximum votes">
+                                                            </div>
+                                                            <button type="submit" class="btn btn-primary" style="padding: 5px 8px; font-size: 11px;">Save</button>
+                                                        </form>
+                                                    </details>
+                                                    <form action="<?= url('/admin/delete_position') ?>" method="POST" style="display: inline;" data-confirm="Delete this position?" data-confirm-title="Delete Position" data-confirm-type="danger">
                                                         <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
-                                                        <input type="hidden" name="position_id" value="<?php echo $pos['id']; ?>">
-                                                        <button type="submit" style="background: none; border: none; color: rgb(var(--color-danger-rgb)); cursor: pointer; font-size: 11px;">Remove</button>
+                                                        <input type="hidden" name="position_id" value="<?php echo (int)$pos['id']; ?>">
+                                                        <button type="submit" style="background: none; border: none; color: rgb(var(--color-danger-rgb)); cursor: pointer; font-size: 11px; font-weight: 600;">Remove</button>
                                                     </form>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
                                     </tbody>
                                 </table>
+                                </div>
                             <?php endif; ?>
 
                             <!-- Add position form inline -->
-                            <form action="<?= url('/admin/add_position') ?>" method="POST" style="margin-top: 16px; border-top: 1px dashed var(--border-color); padding-top: 16px;">
+                            <form action="<?= url('/admin/add_position') ?>" method="POST" style="margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 14px;">
                                 <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                 <input type="hidden" name="election_id" value="<?php echo $eid; ?>">
                                 
                                 <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-                                    <input type="text" name="position_name" placeholder="Position e.g. General Secretary" class="form-input" style="padding: 6px 12px; font-size: 12px;" required>
+                                    <input type="text" name="position_name" placeholder="Position e.g. General Secretary" class="form-input" style="padding: 7px 10px; font-size: 12px;" required>
                                 </div>
                                 <div style="display: flex; gap: 8px;">
-                                    <input type="number" name="min_votes" placeholder="Min" class="form-input" style="padding: 6px 12px; font-size: 12px; width: 60px;" value="1" min="1" required>
-                                    <input type="number" name="max_votes" placeholder="Max" class="form-input" style="padding: 6px 12px; font-size: 12px; width: 60px;" value="1" min="1" required>
-                                    <button type="submit" class="btn btn-primary" style="padding: 6px 14px; font-size: 12px; flex: 1;">Add</button>
+                                    <input type="number" name="min_votes" placeholder="Min" class="form-input" style="padding: 7px 8px; font-size: 12px; width: 68px;" value="1" min="0" required title="Min votes (0 = optional)">
+                                    <input type="number" name="max_votes" placeholder="Max" class="form-input" style="padding: 7px 8px; font-size: 12px; width: 68px;" value="1" min="1" required title="Max votes">
+                                    <button type="submit" class="btn btn-primary" style="padding: 7px 14px; font-size: 12px; flex: 1;">Add Position</button>
                                 </div>
                             </form>
                         </div>
 
                         <!-- Right accordion column: Candidate Applications -->
-                        <div style="background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px;">
-                            <h4 class="accordion-title">🙋 Candidates & Applications (<?php echo count($elec_applications); ?>)</h4>
+                        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 18px;">
+                            <h4 class="accordion-title">Candidates &amp; Applications (<?php echo count($elec_applications); ?>)</h4>
                             
                             <?php if (empty($elec_applications)): ?>
                                 <p style="font-size: 12px; color: var(--text-muted);">No student candidate registrations or entries.</p>
                             <?php else: ?>
-                                <div style="display: flex; flex-direction: column; gap: 14px; max-height: 250px; overflow-y: auto; padding-right: 4px;">
+                                <div style="display: flex; flex-direction: column; gap: 12px; max-height: 280px; overflow-y: auto; padding-right: 4px;">
                                     <?php foreach ($elec_applications as $app): ?>
-                                        <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
+                                        <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
                                             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
                                                 <div>
                                                     <span style="font-weight: 700; font-size: 13px; color: var(--text-primary);"><?php echo esc($app['full_name']); ?></span>
-                                                    <span style="font-size: 10px; color: var(--text-muted); display: block;"><?php echo esc($app['student_id']); ?></span>
+                                                    <span style="font-size: 10.5px; color: var(--text-muted); display: block;"><?php echo esc($app['student_id']); ?></span>
                                                 </div>
-                                                <span style="font-size: 11px; font-weight: 600; color: rgb(var(--color-secondary-rgb));"><?php echo esc($app['position_name']); ?></span>
+                                                <span style="font-size: 11px; font-weight: 600; color: rgb(var(--color-primary-rgb));"><?php echo esc($app['position_name']); ?></span>
                                             </div>
-                                            <p style="font-size: 11px; color: var(--text-secondary); font-style: italic; margin: 4px 0 8px 0; background: rgba(0,0,0,0.2); padding: 6px; border-radius: 4px;">
+                                            <p style="font-size: 11.5px; color: var(--text-secondary); margin: 4px 0 8px 0; background: var(--bg-subtle); padding: 7px 9px; border-radius: 6px; line-height: 1.45;">
                                                 "<?php echo esc($app['manifesto']); ?>"
                                             </p>
                                             
@@ -425,7 +449,7 @@ function toggleScopeInputs(scopeValue, suffix) {
                                                 <?php if ($app['status'] === 'pending'): ?>
                                                     <div style="display: flex; gap: 6px;">
                                                         <!-- Reject form -->
-                                                        <form action="<?= url('/admin/reject_candidate') ?>" method="POST" style="display: inline;" onsubmit="const r = prompt('Provide rejection reason:'); if (r) { this.reason.value = r; return true; } return false;">
+                                                        <form action="<?= url('/admin/reject_candidate') ?>" method="POST" style="display: inline;" data-prompt="Provide a clear rejection reason for this candidate application:" data-prompt-title="Reject Candidate Application" data-prompt-field="reason" data-prompt-btn="Reject Application">
                                                             <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                                             <input type="hidden" name="application_id" value="<?php echo $app['id']; ?>">
                                                             <input type="hidden" name="reason" value="">
@@ -438,6 +462,13 @@ function toggleScopeInputs(scopeValue, suffix) {
                                                             <button type="submit" class="btn" style="background: rgba(16,185,129,0.1); color: rgb(16,185,129); padding: 4px 10px; font-size: 10px;">Approve</button>
                                                         </form>
                                                     </div>
+                                                <?php elseif ($app['status'] === 'approved' && !empty($app['candidate_id'])): ?>
+                                                    <form action="<?= url('/admin/disqualify_candidate') ?>" method="POST" style="display: inline;" data-prompt="Provide an official disqualification reason (voter notice will be sent):" data-prompt-title="Disqualify Candidate" data-prompt-field="reason" data-prompt-btn="Disqualify">
+                                                        <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
+                                                        <input type="hidden" name="candidate_id" value="<?php echo (int)$app['candidate_id']; ?>">
+                                                        <input type="hidden" name="reason" value="">
+                                                        <button type="submit" class="btn" style="background: rgba(239,68,68,0.1); color: rgb(239,68,68); padding: 4px 10px; font-size: 10px;">Disqualify</button>
+                                                    </form>
                                                 <?php endif; ?>
                                             </div>
                                         </div>
@@ -466,7 +497,7 @@ function toggleScopeInputs(scopeValue, suffix) {
                                     
                                     <div style="display: flex; gap: 8px; align-items: center;">
                                         <label style="font-size: 11px; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 4px; border: 1px solid var(--border-color); padding: 4px 8px; border-radius: 4px; background: rgba(255,255,255,0.02);">
-                                            📷 Photo
+                                            <?= uemp_icon('user', 13) ?> Photo
                                             <input type="file" name="photo" accept="image/*" style="display: none;">
                                         </label>
                                         <button type="submit" class="btn btn-primary" style="padding: 6px 14px; font-size: 12px; flex: 1;">Add Nominee</button>
@@ -478,11 +509,10 @@ function toggleScopeInputs(scopeValue, suffix) {
 
                     <!-- Debates & Events section -->
                     <div style="background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px; margin-top: 24px;">
-                        <h4 class="accordion-title">🗣 Scheduled Debates & Events</h4>
+                        <h4 class="accordion-title" style="display:flex;align-items:center;gap:7px;"><?= uemp_icon('megaphone', 15) ?> Scheduled Debates & Events</h4>
                         
                         <?php 
-                        require_once dirname(dirname(__DIR__)) . '/models/DebateEvent.php';
-                        $elec_debates = DebateEvent::findByElection($eid);
+                        $elec_debates = $debates[$eid] ?? [];
                         ?>
                         
                         <?php if (empty($elec_debates)): ?>
@@ -505,8 +535,21 @@ function toggleScopeInputs(scopeValue, suffix) {
                                             <td><?php echo date('M d, Y H:i', strtotime($evt['event_date'])); ?></td>
                                             <td><?php echo esc($evt['location']); ?></td>
                                             <td><span style="font-size: 11px;"><?php echo esc($evt['description']); ?></span></td>
-                                            <td style="text-align: right;">
-                                                <form action="<?= url('/admin/delete_debate') ?>" method="POST" style="display: inline;" onsubmit="return confirm('Delete this debate event?');">
+                                            <td style="text-align: right; white-space: nowrap;">
+                                                <details style="display: inline-block; margin-right: 8px; text-align: left;">
+                                                    <summary style="cursor: pointer; color: rgb(var(--color-primary-rgb)); font-size: 11px; font-weight: 600; list-style: none;">Edit</summary>
+                                                    <form action="<?= url('/admin/update_debate') ?>" method="POST" style="margin-top: 6px; display: flex; flex-direction: column; gap: 6px; width: 230px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px;">
+                                                        <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
+                                                        <input type="hidden" name="debate_id" value="<?php echo (int)$evt['id']; ?>">
+                                                        <input type="text" name="title" value="<?php echo esc($evt['title']); ?>" class="form-input" style="padding: 5px 8px; font-size: 12px;" maxlength="150" required placeholder="Title">
+                                                        <input type="datetime-local" name="event_date" value="<?php echo esc(date('Y-m-d\TH:i', strtotime($evt['event_date']))); ?>" class="form-input" style="padding: 5px 8px; font-size: 12px;" required>
+                                                        <input type="text" name="location" value="<?php echo esc($evt['location']); ?>" class="form-input" style="padding: 5px 8px; font-size: 12px;" maxlength="150" required placeholder="Location">
+                                                        <input type="url" name="livestream_url" value="<?php echo esc($evt['livestream_url'] ?? ''); ?>" class="form-input" style="padding: 5px 8px; font-size: 12px;" placeholder="https:// livestream URL (optional)">
+                                                        <textarea name="description" class="form-input" rows="2" style="padding: 5px 8px; font-size: 12px;" placeholder="Description"><?php echo esc($evt['description'] ?? ''); ?></textarea>
+                                                        <button type="submit" class="btn btn-primary" style="padding: 5px 8px; font-size: 11px;">Save</button>
+                                                    </form>
+                                                </details>
+                                                <form action="<?= url('/admin/delete_debate') ?>" method="POST" style="display: inline;" data-confirm="Delete this debate event?" data-confirm-title="Delete Debate" data-confirm-type="danger">
                                                     <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                                     <input type="hidden" name="debate_id" value="<?php echo $evt['id']; ?>">
                                                     <button type="submit" style="background: none; border: none; color: rgb(var(--color-danger-rgb)); cursor: pointer; font-size: 11px;">Remove</button>
@@ -541,5 +584,5 @@ function toggleScopeInputs(scopeValue, suffix) {
                 </div>
             <?php endforeach; ?>
         <?php endif; ?>
-    </main>
+    </div>
 </div>

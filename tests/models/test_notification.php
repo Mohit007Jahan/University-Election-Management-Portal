@@ -5,6 +5,9 @@
 
 require_once dirname(dirname(__DIR__)) . '/models/User.php';
 require_once dirname(dirname(__DIR__)) . '/models/Notification.php';
+require_once dirname(dirname(__DIR__)) . '/middleware/Policy.php';
+
+$student_role_id = Policy::getRoleIdByName('student');
 
 // 1. Create a test user
 $user_data = [
@@ -13,7 +16,7 @@ $user_data = [
     'full_name'     => 'Notify User',
     'email'         => 'notify_user@test.com',
     'password_hash' => 'hash',
-    'role_id'       => 4,
+    'role_id'       => $student_role_id,
     'status'        => 'verified'
 ];
 $user_id = User::create($user_data);

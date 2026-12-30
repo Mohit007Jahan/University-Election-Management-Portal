@@ -63,9 +63,9 @@ $status_counts = $user_status_counts ?? [];
 }
 .um-search-bar .search-input {
     flex: 1; min-width: 240px;
-    padding: 10px 14px; background: rgba(0,0,0,0.1);
+    padding: 10px 14px; background: var(--bg-input);
     border: 1px solid var(--border-color); color: var(--text-primary);
-    border-radius: 8px; font-size: 14px; outline: none;
+    border-radius: 9px; font-size: 13.5px; outline: none;
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 .um-search-bar .search-input:focus {
@@ -164,12 +164,12 @@ $success = $_GET['success'] ?? '';
 <!-- ── Page Header ── -->
 <div class="um-heading">
     <div>
-        <h1>👥 User Management</h1>
+        <h1><?= uemp_icon('users', 24) ?> User Management</h1>
         <p>Review student registrations, verify accounts, and manage access across the platform.</p>
     </div>
     <div style="display: flex; gap: 12px; align-items: center;">
         <button class="btn btn-secondary" onclick="openCreateModal()" style="height: fit-content; padding: 10px 16px; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid var(--border-color); background: rgba(255,255,255,0.05); color: var(--text-primary);">＋ Create User</button>
-        <a href="/admin/user_management?filter=pending" class="btn btn-primary" style="text-decoration: none;">
+        <a href="<?= url('/admin/user_management?filter=pending') ?>" class="btn btn-primary" style="text-decoration: none;">
             ⏳ <?php echo esc(number_format($pending_count ?? 0)); ?> Pending
         </a>
     </div>
@@ -201,9 +201,77 @@ $success = $_GET['success'] ?? '';
      ═══════════════════════════════════════════ -->
 <div class="um-search-bar">
     <input type="text" id="userSearch" class="search-input"
-           placeholder="🔍 Search by name, student ID, or email...">
-    <span class="result-count" id="resultCount"><?php echo esc(number_format($total_count)); ?> users</span>
+           placeholder="Search by name, student ID, or email...">
+    <span class="result-count tabular-nums" id="resultCount"><?php echo esc(number_format($total_count)); ?> users</span>
+    <a href="<?= url('/admin/export_voters_csv') ?>" class="btn btn-secondary" style="padding: 8px 14px; font-size: 13px; white-space: nowrap;">Export CSV</a>
 </div>
+
+<?php
+$csv_report = $_SESSION['csv_import_report'] ?? null;
+if (is_array($csv_report)) {
+    unset($_SESSION['csv_import_report']);
+}
+?>
+<?php if (is_array($csv_report)): ?>
+    <div class="surface-card" style="margin-bottom: 20px; padding: 16px 20px; border-left: 3px solid <?= !empty($csv_report['error_count']) ? '#F59E0B' : '#10B981' ?>;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <strong style="font-size:14px;">
+                <?= !empty($csv_report['dry_run']) ? 'CSV Dry-Run Validation Report' : 'CSV Bulk Import Report' ?>
+            </strong>
+            <span class="tabular-nums" style="font-size:12.5px; color:var(--text-secondary);">
+                Rows: <?= (int)($csv_report['total_rows'] ?? 0) ?> &middot;
+                Valid: <?= (int)($csv_report['valid_rows'] ?? 0) ?> &middot;
+                <?php if (empty($csv_report['dry_run'])): ?>
+                    Created: <?= (int)($csv_report['created'] ?? 0) ?> &middot;
+                <?php endif; ?>
+                Duplicates Skipped: <?= (int)($csv_report['skipped_duplicate'] ?? 0) ?> &middot;
+                Errors: <?= (int)($csv_report['error_count'] ?? 0) ?>
+            </span>
+        </div>
+        <?php if (!empty($csv_report['errors'])): ?>
+            <ul style="margin:6px 0 0; padding-left:18px; font-size:12.5px; color:var(--text-secondary); line-height:1.5;">
+                <?php foreach ($csv_report['errors'] as $cerr): ?>
+                    <li><?= esc($cerr) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+
+<details class="surface-card" style="margin-bottom: 20px; padding: 14px 20px;">
+    <summary style="cursor:pointer; font-weight:600; font-size:13.5px; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
+        <?= uemp_icon('upload', 15) ?> Bulk Import Students (CSV)
+        <span style="font-weight:400; font-size:12px; color:var(--text-muted);">Max 2 MB &middot; up to 500 rows &middot; dry-run preview</span>
+    </summary>
+    <form action="<?= url('/admin/import_voters_csv') ?>" method="POST" enctype="multipart/form-data" style="margin-top:14px; display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; align-items:end;">
+        <input type="hidden" name="csrf_token" value="<?= esc($csrf_token) ?>">
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="csv_file" class="form-label">CSV File</label>
+            <input type="file" name="csv_file" id="csv_file" class="form-input" accept=".csv,text/csv" required style="padding:7px 10px; font-size:13px;">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="initial_status" class="form-label">Initial Account Status</label>
+            <select name="initial_status" id="initial_status" class="form-input" style="font-size:13px;">
+                <option value="pending" selected>Pending Review (Recommended)</option>
+                <option value="verified">Verified Immediately</option>
+            </select>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:var(--text-secondary);">
+            <label style="display:flex; align-items:center; gap:7px; cursor:pointer;">
+                <input type="checkbox" name="dry_run" value="1" checked> Dry-run preview (no DB writes)
+            </label>
+            <label style="display:flex; align-items:center; gap:7px; cursor:pointer;">
+                <input type="checkbox" name="send_welcome" value="1" checked> Queue welcome emails (reset link)
+            </label>
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary" style="width:100%; font-size:13px; padding:9px 14px;">Run CSV Import</button>
+        </div>
+    </form>
+    <p style="margin:10px 0 0; font-size:12px; color:var(--text-muted); line-height:1.5;">
+        Required headers: <code>student_id, full_name, email</code>. Optional headers: <code>phone, department, batch</code> (matched to active departments &amp; batches in this university). Imported accounts receive a random strong password and set their own password via Forgot Password.
+    </p>
+</details>
 
 <!-- ═══════════════════════════════════════════
      SECTION 3: Users Table
@@ -245,11 +313,11 @@ $success = $_GET['success'] ?? '';
                             <!-- Photo -->
                             <td>
                                 <?php if (!empty($user['photo'])): ?>
-                                    <img src="/Public/uploads/<?php echo esc($user['photo']); ?>"
+                                    <img src="<?= esc(asset_url('/Public/uploads/' . $user['photo'])) ?>"
                                          alt="Photo" class="user-thumb">
                                 <?php else: ?>
                                     <div class="user-thumb-placeholder">
-                                        <?php echo esc(strtoupper(substr($user['full_name'] ?? '?', 0, 1))); ?>
+                                        <?php echo esc(mb_strtoupper(mb_substr((string)($user['full_name'] ?? '?'), 0, 1))); ?>
                                     </div>
                                 <?php endif; ?>
                             </td>
@@ -266,7 +334,12 @@ $success = $_GET['success'] ?? '';
 
                             <!-- Email -->
                             <td style="color: var(--text-secondary); font-size: 13px;">
-                                <?php echo esc($user['email'] ?? '—'); ?>
+                                <div><?php echo esc($user['email'] ?? '—'); ?></div>
+                                <?php if (!empty($user['email_verified'])): ?>
+                                    <span style="font-size: 10.5px; font-weight: 700; color: #10B981;">✓ Email Verified</span>
+                                <?php else: ?>
+                                    <span style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);">Unverified</span>
+                                <?php endif; ?>
                             </td>
 
                             <!-- Department -->
@@ -304,7 +377,7 @@ $success = $_GET['success'] ?? '';
                                             <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                             <input type="hidden" name="user_id" value="<?php echo esc((string)$user['id']); ?>">
                                             <button type="submit" class="btn-xs btn-reject" title="Reject user"
-                                                    onclick="return confirm('Reject this registration?');">✗</button>
+                                                    data-confirm="Reject this registration?" data-confirm-title="Reject User" data-confirm-type="danger">✗</button>
                                         </form>
                                     <?php endif; ?>
 
@@ -314,7 +387,7 @@ $success = $_GET['success'] ?? '';
                                             <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                             <input type="hidden" name="user_id" value="<?php echo esc((string)$user['id']); ?>">
                                             <button type="submit" class="btn-xs btn-suspend" title="Suspend user"
-                                                    onclick="return confirm('Suspend this user?');">⏸</button>
+                                                    data-confirm="Suspend this user?" data-confirm-title="Suspend User" data-confirm-type="warning">⏸</button>
                                         </form>
                                     <?php endif; ?>
 
@@ -323,7 +396,7 @@ $success = $_GET['success'] ?? '';
                                         <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
                                         <input type="hidden" name="user_id" value="<?php echo esc((string)$user['id']); ?>">
                                         <button type="submit" class="btn-xs btn-delete" title="Delete user"
-                                                onclick="return confirm('Permanently delete this user? This cannot be undone.');">🗑</button>
+                                                data-confirm="Permanently delete this user? This cannot be undone." data-confirm-title="Delete User" data-confirm-type="danger">Delete</button>
                                     </form>
                                 </div>
                             </td>
@@ -349,7 +422,9 @@ $success = $_GET['success'] ?? '';
     const searchBox  = document.getElementById('userSearch');
     const countLabel = document.getElementById('resultCount');
 
-    let activeFilter = 'all';
+    const initParams = new URLSearchParams(window.location.search);
+    const initialFilter = initParams.get('filter');
+    let activeFilter = (initialFilter && ['all', 'pending', 'verified', 'suspended', 'rejected'].includes(initialFilter)) ? initialFilter : 'all';
 
     function applyFilters() {
         const query   = (searchBox.value || '').toLowerCase().trim();
@@ -439,7 +514,7 @@ $success = $_GET['success'] ?? '';
                                 continue;
                             }
                             ?>
-                            <option value="<?php echo $r['id']; ?>">
+                            <option value="<?php echo $r['id']; ?>" data-role-name="<?php echo esc($r['name']); ?>">
                                 <?php echo esc(ucwords(str_replace('_', ' ', $r['name']))); ?>
                             </option>
                         <?php endforeach; ?>
@@ -460,7 +535,7 @@ $success = $_GET['success'] ?? '';
                 <label for="c_pass" class="form-label">Initial Password</label>
                 <div class="password-input-container">
                     <input type="password" name="password" id="c_pass" class="form-input" placeholder="Min 8 chars, 1 uppercase, 1 symbol" required>
-                    <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">👁️</button>
+                    <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility(this)" title="Show password">Show</button>
                 </div>
             </div>
 
@@ -551,9 +626,12 @@ function onRoleChange(roleId) {
     const batchGroup = document.getElementById('c_batch_group');
     const deptSelect = document.getElementById('c_dept');
     const batchSelect = document.getElementById('c_batch');
+    const roleSelect = document.getElementById('c_role');
+    const selectedOpt = roleSelect ? roleSelect.querySelector(`option[value="${roleId}"]`) : null;
+    const roleName = selectedOpt ? (selectedOpt.dataset.roleName || '') : '';
 
-    // If role is Student (4), display and require Department & Batch selection
-    if (parseInt(roleId) === 4) {
+    // If role is Student, display and require Department & Batch selection
+    if (roleName === 'student') {
         deptGroup.style.display = "block";
         batchGroup.style.display = "block";
         deptSelect.setAttribute('required', 'required');

@@ -5,6 +5,9 @@
 
 require_once dirname(dirname(__DIR__)) . '/models/Election.php';
 require_once dirname(dirname(__DIR__)) . '/models/User.php';
+require_once dirname(dirname(__DIR__)) . '/middleware/Policy.php';
+
+$student_role_id = Policy::getRoleIdByName('student');
 
 // 1. Create a test student user for eligibility checks
 $student_data = [
@@ -15,7 +18,7 @@ $student_data = [
     'department_id' => 1,
     'batch_id'      => 1,
     'password_hash' => 'hash',
-    'role_id'       => 4,
+    'role_id'       => $student_role_id,
     'status'        => 'verified'
 ];
 $student_id = User::create($student_data);

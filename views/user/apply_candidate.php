@@ -21,7 +21,7 @@ $extra_css = ['auth'];
 
         <?php if (empty($application_elections)): ?>
             <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 36px; text-align: center; color: var(--text-secondary);">
-                <span style="font-size: 36px; display: block; margin-bottom: 12px;">📭</span>
+                <span style="color:var(--text-muted); display:inline-flex; margin-bottom:12px;"><?= uemp_icon('inbox', 36) ?></span>
                 <p style="font-size: 14px; margin: 0;">There are no elections currently accepting candidate applications.</p>
             </div>
         <?php else: ?>
@@ -47,8 +47,11 @@ $extra_css = ['auth'];
                 </div>
 
                 <div class="form-group">
-                    <label for="manifesto" class="form-label">Candidacy Manifesto</label>
-                    <textarea name="manifesto" id="manifesto" class="form-input" rows="6" placeholder="Describe your experience, objectives, and goals for this position nomination..." required style="resize: vertical; font-family: var(--font-body); font-size: 14px; line-height: 1.5;"></textarea>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <label for="manifesto" class="form-label" style="margin-bottom: 0;">Candidacy Manifesto</label>
+                        <span id="manifesto-counter" style="font-size: 11.5px; color: var(--text-muted);">0 / 5000 (min 20)</span>
+                    </div>
+                    <textarea name="manifesto" id="manifesto" class="form-input" rows="6" minlength="20" maxlength="5000" placeholder="Describe your experience, objectives, and goals for this position nomination..." required style="resize: vertical; font-family: var(--font-body); font-size: 14px; line-height: 1.5;"></textarea>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-block" style="margin-top: 10px;">Submit Application</button>
@@ -63,6 +66,15 @@ $extra_css = ['auth'];
 
 <script>
 window.runWhenReady(() => {
+    const mf = document.getElementById('manifesto');
+    const ctr = document.getElementById('manifesto-counter');
+    if (mf && ctr) {
+        mf.addEventListener('input', () => {
+            const len = mf.value.length;
+            ctr.textContent = `${len} / 5000 (min 20)`;
+            ctr.style.color = len >= 20 ? '#10B981' : 'var(--text-muted)';
+        });
+    }
     const electionSelect = document.getElementById('election_id');
     const positionSelect = document.getElementById('position_id');
 

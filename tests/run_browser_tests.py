@@ -1,10 +1,11 @@
 import subprocess
 import sys
 import os
+import shutil
 import time
 import socket
 
-PHP_BIN = r"C:\xampp\php\php.exe"
+PHP_BIN = os.environ.get("PHP_BIN") or shutil.which("php") or r"C:\xampp\php\php.exe"
 
 def check_port(port):
     """Returns True if the port is open/in use."""
@@ -45,7 +46,8 @@ def main():
         try:
             server_log = open("tests/php_server_browser.log", "w")
             env = os.environ.copy()
-            env["PHP_CLI_SERVER_WORKERS"] = "4"
+            if os.name != "nt":
+                env["PHP_CLI_SERVER_WORKERS"] = "4"
             server_process = subprocess.Popen(
                 [PHP_BIN, "-S", "127.0.0.1:8000", "router.php"],
                 stdout=subprocess.DEVNULL,

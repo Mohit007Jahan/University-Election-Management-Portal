@@ -1,0 +1,21 @@
+# UEMP Secret-Scanning Configuration (gitleaks)
+# Run: gitleaks detect --source . --config .gitleaks.toml
+title = "UEMP Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "uemp-env-db-password"
+description = "Database password literal inside .env or PHP config"
+regex = '''(?i)(DB_PASS|DB_PASSWORD|APP_KEY|RECEIPT_PEPPER|SMTP_PASS)\s*=\s*['"]?[^'"\s\r\n]{8,}'''
+tags = ["key", "uemp", "credentials"]
+
+[allowlist]
+description = "Ignore example templates, documentation placeholders, and regression test vectors"
+paths = [
+    '''\.env\.example$''',
+    '''\.md$''',
+    '''Update\.txt$''',
+    '''tests/security_regression\.php$''',
+]

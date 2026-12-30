@@ -90,7 +90,7 @@ $page_title = 'Debate Schedules';
                                     <?php if ($is_past): ?>
                                         <span style="font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: rgba(var(--border-color-rgb), 0.2); color: var(--text-muted); text-transform: uppercase;">Past Event</span>
                                     <?php else: ?>
-                                        <span style="font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: rgba(var(--color-success-rgb), 0.2); color: rgb(var(--color-success-rgb)); text-transform: uppercase;">Upcoming</span>
+                                        <span style="font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; box-shadow: var(--neo-inset-sm); color: rgb(var(--color-success-rgb)); text-transform: uppercase;">Upcoming &middot; <span class="tabular-nums" data-countdown-to="<?= esc(gmdate('c', strtotime($event['event_date']))) ?>">...</span></span>
                                     <?php endif; ?>
                                 </div>
 
@@ -109,6 +109,27 @@ $page_title = 'Debate Schedules';
                                     <?php if (!empty($event['description'])): ?>
                                         <p style="font-size: 14px; color: var(--text-secondary); margin: 8px 0 0 0; line-height: 1.5; white-space: pre-wrap;"><?php echo esc($event['description']); ?></p>
                                     <?php endif; ?>
+
+                                    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px;">
+                                        <a href="<?= url('/user/export_debate_ics?id=' . (int)$event['id']) ?>" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px; display:inline-flex; align-items:center; gap:6px;"><?= uemp_icon('calendar', 14) ?> Add to Calendar (.ics)</a>
+                                        <?php if (!empty($event['livestream_url']) && preg_match('#^https://#i', (string)$event['livestream_url'])): ?>
+                                            <a href="<?php echo esc($event['livestream_url']); ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">▶ Watch Livestream</a>
+                                        <?php endif; ?>
+                                        <form action="<?= url('/user/rsvp_debate') ?>" method="POST" style="margin: 0;">
+                                            <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
+                                            <input type="hidden" name="debate_id" value="<?php echo (int)$event['id']; ?>">
+                                            <button type="submit" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">✓ Toggle RSVP</button>
+                                        </form>
+                                    </div>
+                                    <details style="margin-top: 10px; font-size: 12.5px;">
+                                        <summary style="cursor: pointer; color: rgb(var(--color-secondary-rgb)); font-weight: 600;">Ask a pre-debate question</summary>
+                                        <form action="<?= url('/user/submit_debate_question') ?>" method="POST" style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+                                            <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
+                                            <input type="hidden" name="debate_id" value="<?php echo (int)$event['id']; ?>">
+                                            <input type="text" name="question_text" class="form-input" style="flex: 1; min-width: 220px; padding: 7px 10px; font-size: 12.5px;" minlength="10" maxlength="500" placeholder="Submit a question for moderation..." required>
+                                            <button type="submit" class="btn btn-primary" style="padding: 7px 14px; font-size: 12px;">Submit</button>
+                                        </form>
+                                    </details>
                                 </div>
                             </div>
                         <?php endforeach; ?>

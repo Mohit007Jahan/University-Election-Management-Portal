@@ -29,13 +29,13 @@ $success_msg = $_GET['success'] ?? '';
 <!-- Alerts -->
 <?php if (!empty($error_msg)): ?>
     <div class="auth-status status-error" style="margin-bottom: 24px; padding: 14px 20px; border-radius: 8px; display: flex; align-items: center; gap: 10px; background: rgba(239, 68, 68, 0.1); color: rgb(239, 68, 68); border: 1px solid rgba(239, 68, 68, 0.2);">
-        <span>❌ <?php echo esc(str_replace('_', ' ', $error_msg)); ?></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><?= uemp_icon('x-circle', 16) ?> <?php echo esc(str_replace('_', ' ', $error_msg)); ?></span>
     </div>
 <?php endif; ?>
 
 <?php if (!empty($success_msg)): ?>
     <div class="auth-status status-success" style="margin-bottom: 24px; padding: 14px 20px; border-radius: 8px; display: flex; align-items: center; gap: 10px; background: rgba(16, 185, 129, 0.1); color: rgb(16, 185, 129); border: 1px solid rgba(16, 185, 129, 0.2);">
-        <span>✅ <?php echo esc(str_replace('_', ' ', $success_msg)); ?></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><?= uemp_icon('check-circle', 16) ?> <?php echo esc(str_replace('_', ' ', $success_msg)); ?></span>
     </div>
 <?php endif; ?>
 
@@ -44,37 +44,38 @@ $success_msg = $_GET['success'] ?? '';
     <div style="background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-color); border-radius: 16px; padding: 28px; box-shadow: var(--shadow-md); display: flex; flex-direction: column; gap: 24px;">
         <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0; border-bottom: 1px dashed var(--border-color); padding-bottom: 10px;">Manual System Exports</h3>
         
-        <!-- Database Backup trigger -->
-        <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+        <!-- Database Backup trigger (POST + CSRF + Re-auth, Super Admin only) -->
+        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 12px;">
             <div>
                 <strong style="color: var(--text-primary); display: block; font-size: 15px; margin-bottom: 4px;">PostgreSQL Database Dump</strong>
-                <p style="color: var(--text-secondary); font-size: 12px; margin: 0; line-height: 1.5;">Export schema DDL constraints, sequences, tables, and raw data insert lines.</p>
+                <p style="color: var(--text-secondary); font-size: 12px; margin: 0; line-height: 1.5;">Export table data insert lines (excludes ephemeral session &amp; reset tokens). Password confirmation required.</p>
             </div>
-            <a href="<?= url('/admin/download_db_backup') ?>" class="btn btn-primary" style="text-align: center; text-decoration: none; font-weight: 600; padding: 10px; display: block; font-size: 13px;">Download SQL Dump</a>
+            <form action="<?= url('/admin/download_db_backup') ?>" method="POST" style="margin: 0; display: flex; flex-direction: column; gap: 10px;">
+                <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
+                <input type="password" name="confirm_password" class="form-input" placeholder="Confirm your password" autocomplete="current-password" required aria-label="Confirm password for SQL dump">
+                <button type="submit" class="btn btn-primary" style="width: 100%; font-weight: 600; padding: 10px; font-size: 13px;">Download SQL Dump</button>
+            </form>
         </div>
 
-        <!-- File uploads zip trigger -->
-        <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+        <!-- File uploads zip trigger (POST + CSRF + Re-auth, Super Admin only) -->
+        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 12px;">
             <div>
                 <strong style="color: var(--text-primary); display: block; font-size: 15px; margin-bottom: 4px;">Media Uploads Archive</strong>
-                <p style="color: var(--text-secondary); font-size: 12px; margin: 0; line-height: 1.5;">Compresses and archives all candidate manifestos and student profile photos inside a ZIP download.</p>
+                <p style="color: var(--text-secondary); font-size: 12px; margin: 0; line-height: 1.5;">Compresses and archives validated candidate and student images inside a ZIP download. Password confirmation required.</p>
             </div>
-            <a href="<?= url('/admin/download_uploads_backup') ?>" class="btn btn-primary" style="text-align: center; text-decoration: none; font-weight: 600; padding: 10px; display: block; font-size: 13px; background: linear-gradient(135deg, rgb(var(--color-secondary-rgb)), rgb(var(--color-primary-rgb))); box-shadow: 0 4px 12px rgba(var(--color-secondary-rgb), 0.2);">Download Uploads ZIP</a>
+            <form action="<?= url('/admin/download_uploads_backup') ?>" method="POST" style="margin: 0; display: flex; flex-direction: column; gap: 10px;">
+                <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
+                <input type="password" name="confirm_password" class="form-input" placeholder="Confirm your password" autocomplete="current-password" required aria-label="Confirm password for uploads ZIP">
+                <button type="submit" class="btn btn-primary" style="width: 100%; font-weight: 600; padding: 10px; font-size: 13px;">Download Uploads ZIP</button>
+            </form>
         </div>
 
-        <!-- Database Restore trigger -->
-        <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 12px; border: 1px dashed rgba(239, 68, 68, 0.3);">
-            <div>
-                <strong style="color: var(--text-primary); display: block; font-size: 15px; margin-bottom: 4px;">Restore Database Backup</strong>
-                <p style="color: var(--text-secondary); font-size: 12px; margin: 0; line-height: 1.5; color: #EF4444; font-weight: 500;">⚠️ Restoring a backup executes SQL statements which will overwrite current data. Execute with caution.</p>
-            </div>
-            <form action="<?= url('/admin/restore_backup') ?>" method="POST" enctype="multipart/form-data" onsubmit="return confirm('WARNING: Are you absolutely sure you want to restore this database backup? All current table content will be replaced.');">
-                <input type="hidden" name="csrf_token" value="<?php echo esc($csrf_token); ?>">
-                <div class="form-group" style="margin-bottom: 12px;">
-                    <input type="file" name="backup_sql" accept=".sql" required style="font-size: 12px; width: 100%;">
-                </div>
-                <button type="submit" class="btn btn-danger" style="width: 100%; padding: 10px; font-weight: 600; font-size: 13px; background: rgba(239, 68, 68, 0.12); color: rgb(239, 68, 68); border: 1px solid rgba(239, 68, 68, 0.25);">Restore SQL Backup</button>
-            </form>
+        <!-- Database Restore Notice (raw web SQL execution disabled for security) -->
+        <div style="background: var(--bg-subtle); border: 1px dashed rgba(245, 158, 11, 0.45); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 8px;">
+            <strong style="color: var(--text-primary); display: block; font-size: 15px;">Database Restoration (CLI Only)</strong>
+            <p style="color: var(--text-secondary); font-size: 12px; margin: 0; line-height: 1.55;">
+                For security reasons, uploading and executing arbitrary SQL files via the web interface is disabled. Restore verified backups from the server CLI using <code style="background: var(--bg-surface); border: 1px solid var(--border-color); padding: 1px 5px; border-radius: 4px;">psql</code> or <code style="background: var(--bg-surface); border: 1px solid var(--border-color); padding: 1px 5px; border-radius: 4px;">pg_restore</code> during a maintenance window.
+            </p>
         </div>
     </div>
 

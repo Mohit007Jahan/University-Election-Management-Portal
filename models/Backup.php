@@ -20,19 +20,20 @@ class Backup {
      * @param int $user_id
      * @return bool
      */
-    public static function createBackupLog(string $filename, int $filesize, string $status, int $user_id): bool {
+    public static function createBackupLog(string $filename, int $filesize, string $status, int $user_id, ?int $university_id = null): bool {
         try {
             $db = Database::getInstance();
             $stmt = $db->prepare("
-                INSERT INTO backup_logs (file_name, file_size, status, created_by)
-                VALUES (:file_name, :file_size, :status, :created_by)
+                INSERT INTO backup_logs (university_id, file_name, file_size, status, created_by)
+                VALUES (:university_id, :file_name, :file_size, :status, :created_by)
             ");
             
             return $stmt->execute([
-                'file_name' => $filename,
-                'file_size' => $filesize,
-                'status'    => $status,
-                'created_by' => $user_id
+                'university_id' => ($university_id !== null && $university_id > 0) ? $university_id : null,
+                'file_name'     => $filename,
+                'file_size'     => $filesize,
+                'status'        => $status,
+                'created_by'    => $user_id
             ]);
         } catch (PDOException $e) {
             error_log("Backup::createBackupLog error: " . $e->getMessage());
@@ -44,18 +45,25 @@ class Backup {
      * Fetch recent backup logs with author joined.
      * 
      * @param int $limit
+     * @param int|null $university_id
      * @return array
      */
-    public static function getBackupLogs(int $limit = 20): array {
+    public static function getBackupLogs(int $limit = 20, ?int $university_id = null): array {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("
-                SELECT bl.*, u.full_name as author_name 
+            $sql = "
+                SELECT bl.id, bl.university_id, bl.file_name, bl.file_size, bl.status, bl.created_by, bl.created_at, u.full_name as author_name 
                 FROM backup_logs bl
                 JOIN users u ON bl.created_by = u.id
-                ORDER BY bl.created_at DESC 
-                LIMIT :limit
-            ");
+            ";
+            if ($university_id !== null && $university_id > 0) {
+                $sql .= " WHERE bl.university_id = :uni_id";
+            }
+            $sql .= " ORDER BY bl.created_at DESC LIMIT :limit";
+            $stmt = $db->prepare($sql);
+            if ($university_id !== null && $university_id > 0) {
+                $stmt->bindValue(':uni_id', $university_id, PDO::PARAM_INT);
+            }
             $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
             $stmt->execute();
             return $stmt->fetchAll() ?: [];
